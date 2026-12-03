@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import logo from "../assets/images/logo.png";
 import { NAV_LINKS } from "../components/home/homeData";
@@ -8,7 +9,13 @@ const SECTION_IDS = NAV_LINKS.map((l) => l.id);
 const Header = () => {
     const [open, setOpen] = useState(false);
     const scrolled = useScrolled(24);
-    const active = useActiveSection(SECTION_IDS);
+    const section = useActiveSection(SECTION_IDS);
+    const location = useLocation();
+    const navigate = useNavigate();
+    const onAbout = location.pathname === "/about";
+    const active = onAbout ? "about" : section;
+    const hrefFor = (id) =>
+        id === "about" ? "/about" : id === "home" ? "/" : onAbout && id !== "contact" ? `/#${id}` : `#${id}`;
 
     useEffect(() => {
         const onKey = (e) => e.key === "Escape" && setOpen(false);
@@ -19,17 +26,23 @@ const Header = () => {
     const go = (id) => (e) => {
         e.preventDefault();
         setOpen(false);
-        scrollToId(id);
+        if (id === "about") {
+            if (!onAbout) navigate("/about");
+            else window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (onAbout && id !== "contact") navigate(id === "home" ? "/" : `/#${id}`);
+        else scrollToId(id);
     };
 
     return (
         <header
-            className={`on-dark fixed inset-x-0 top-0 z-50 bg-forest text-peach transition-[height,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                scrolled ? "h-[60px] shadow-[0_12px_30px_-14px_rgba(0,0,0,0.5)]" : "h-[73px]"
-            }`}
+            className={`on-dark fixed inset-x-0 top-0 z-50 bg-forest text-peach transition-[height,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${scrolled ? "h-[60px] shadow-[0_12px_30px_-14px_rgba(0,0,0,0.5)]" : "h-[73px]"
+                }`}
         >
-            <div className="intro mx-auto flex h-full max-w-[1440px] items-center justify-between px-6 lg:px-10" style={{ "--delay": "0ms" }}>
-                <a href="#home" onClick={go("home")} aria-label="Vanavass Resort, home">
+            <div
+                className="intro mx-auto flex h-full max-w-[1440px] items-center justify-between px-6 lg:px-10"
+                style={{ "--delay": "0ms" }}
+            >
+                <a href="/" onClick={go("home")} aria-label="Vanavass Resort, home">
                     <img
                         src={logo}
                         alt="Vanavass Resort"
@@ -41,7 +54,7 @@ const Header = () => {
                     {NAV_LINKS.map((l) => (
                         <a
                             key={l.id}
-                            href={`#${l.id}`}
+                            href={hrefFor(l.id)}
                             onClick={go(l.id)}
                             aria-current={active === l.id ? "true" : undefined}
                             className="nav-link transition-colors duration-300 hover:text-white aria-[current=true]:text-white"
@@ -54,7 +67,7 @@ const Header = () => {
                 <div className="flex items-center gap-3">
                     <button
                         type="button"
-                        onClick={() => scrollToId("book")}
+                        onClick={go("book")}
                         style={{ "--sweep": "var(--color-gold)" }}
                         className="sweep rounded-xl bg-cream px-6 py-2.5 text-[16px] font-medium text-forest"
                     >
@@ -68,9 +81,15 @@ const Header = () => {
                         onClick={() => setOpen((o) => !o)}
                         className="relative grid size-10 place-items-center lg:hidden"
                     >
-                        <span className={`absolute h-0.5 w-6 bg-peach transition duration-500 ${open ? "rotate-45" : "-translate-y-2"}`} />
-                        <span className={`absolute h-0.5 w-6 bg-peach transition duration-300 ${open ? "opacity-0" : ""}`} />
-                        <span className={`absolute h-0.5 w-6 bg-peach transition duration-500 ${open ? "-rotate-45" : "translate-y-2"}`} />
+                        <span
+                            className={`absolute h-0.5 w-6 bg-peach transition duration-500 ${open ? "rotate-45" : "-translate-y-2"}`}
+                        />
+                        <span
+                            className={`absolute h-0.5 w-6 bg-peach transition duration-300 ${open ? "opacity-0" : ""}`}
+                        />
+                        <span
+                            className={`absolute h-0.5 w-6 bg-peach transition duration-500 ${open ? "-rotate-45" : "translate-y-2"}`}
+                        />
                     </button>
                 </div>
             </div>
@@ -78,9 +97,8 @@ const Header = () => {
             <div
                 id="mobile-nav"
                 aria-hidden={!open}
-                className={`absolute inset-x-0 top-full grid bg-forest transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:hidden ${
-                    open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                }`}
+                className={`absolute inset-x-0 top-full grid bg-forest transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:hidden ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                    }`}
             >
                 <nav aria-label="Mobile" className="overflow-hidden">
                     <ul className="flex flex-col px-6 pb-6 pt-2 text-[20px] font-medium">
@@ -91,7 +109,7 @@ const Header = () => {
                                 style={{ transitionDelay: open ? `${i * 50 + 100}ms` : "0ms" }}
                             >
                                 <a
-                                    href={`#${l.id}`}
+                                    href={hrefFor(l.id)}
                                     tabIndex={open ? 0 : -1}
                                     onClick={go(l.id)}
                                     className={`block border-b border-peach/15 py-3 ${active === l.id ? "text-white" : ""}`}

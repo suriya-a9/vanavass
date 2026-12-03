@@ -1,24 +1,39 @@
-import { Routes, Route } from "react-router-dom";
-import PublicRoute from "./utils/publicRoute";
+import { useEffect } from "react";
+import { scrollToId } from "./utils/animations";
+import { Routes, Route, useLocation } from "react-router-dom";
+import AdminLogin from "./pages/admin/Login";
+import AdminDashboard from "./pages/admin/Dashboard";
+import AdminLayout from "./admin/layouts/AdminLayout";
+import AdminGuard from "./admin/layouts/AdminGuard";
 import PrivateRoute from "./utils/privateRoute";
-import Dashboard from "./pages/client/Dashboard";
 import { Toaster } from "react-hot-toast";
+import AboutUs from "./pages/commonPages/AboutUs";
 import Home from "./pages/commonPages/Home";
 import MainLayout from "./layout/MainLayout";
 import ClientDashboard from "./pages/client/Dashboard";
 
 function App() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      const frame = requestAnimationFrame(() => scrollToId(hash.slice(1)));
+      return () => cancelAnimationFrame(frame);
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, hash]);
   return (
     <>
       <Routes>
-        <Route
-          path="/"
-          element={
-            <PublicRoute>
-              <Home />
-            </PublicRoute>
-          }
-        />
+        <Route path="/about" element={<AboutUs />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/admin" element={<AdminLogin />} />
+        {/* <Route element={<AdminGuard><AdminLayout /></AdminGuard>}>
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        </Route> */}
+
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        </Route>
 
         <Route
           element={
@@ -32,7 +47,7 @@ function App() {
       </Routes>
       <Toaster position="top-right" reverseOrder={false} duration={2000} />
     </>
-  )
+  );
 }
 
 export default App;

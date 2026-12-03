@@ -13,6 +13,7 @@ export const AuthProvider = ({ children }) => {
 
     const logout = () => {
         localStorage.removeItem("token");
+        localStorage.removeItem("vanavass_admin_session");
         setToken(null);
         setId(null);
         setName(null);
@@ -21,9 +22,10 @@ export const AuthProvider = ({ children }) => {
     };
 
     const login = (jwtToken) => {
+        const decoded = jwtDecode(jwtToken);
+        if (isTokenExpired(jwtToken)) throw new Error("Invalid or expired session");
         localStorage.setItem("token", jwtToken);
         setToken(jwtToken);
-        const decoded = jwtDecode(jwtToken);
         setId(decoded.id);
         setName(decoded.name);
         setRole(decoded.role);
@@ -73,6 +75,11 @@ export const AuthProvider = ({ children }) => {
             return () => clearTimeout(timer);
         }
     }, [token]);
+
+    useEffect(() => {
+        window.addEventListener("vanavass-auth-expired", logout);
+        return () => window.removeEventListener("vanavass-auth-expired", logout);
+    }, []);
 
     return (
         <AuthContext.Provider value={{ token, id, name, role, permissions, login, logout, loading }}>
