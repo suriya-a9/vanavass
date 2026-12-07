@@ -87,6 +87,32 @@ images=@a.jpg  images=@b.jpg
 `PUT /api/room/:id` appends any new `images` files. Send `keepImages=["/uploads/a.png"]` (JSON array) to choose which
 existing photos stay; the others are deleted. Omit `keepImages` to keep them all.
 
+## 3. Availability  (`/api/availability`)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/` | public | Rooms with live availability and a price quote for a stay |
+
+Query: `arrive` and `depart` (`YYYY-MM-DD`, required), `adults` (default 2), `children` (default 0), `rooms` (units wanted, default 1), `category` (id or slug, optional).
+
+Rules: departure must be after arrival, arrival cannot be in the past, max 30 nights. Active rooms in active categories are always returned; each has an `availability` block so the UI can grey out rooms that cannot be booked.
+
+* `availableUnits` = `totalRooms` minus the most units held on any single night of the stay by bookings with status `pending` or `confirmed` (check-out day is free).
+* `availability.reason` is `capacity` (too many guests for the requested rooms), `sold_out` or `insufficient_units`, with a readable `message`. `null` means bookable.
+* `pricing`: `roomTotal` (perNight x nights x rooms), `extraGuestTotal` (guests above `baseOccupancy` x `extraGuestCharge` per night), `taxesAndFees` (per night x nights x rooms) and `total`.
+* `rates`: bookable rate plans for the room, each with `name`, `description`, `meals`, `cancellation {free, text}` and `perNight`.
+
+```json
+GET /api/availability?arrive=2026-12-25&depart=2026-12-26&adults=2&children=0
+{ "success": true,
+  "data": { "search": { "arrive": "2026-12-25", "depart": "2026-12-26", "nights": 1, "adults": 2, "children": 0, "guests": 2, "rooms": 1 },
+            "rooms": [ { "...room fields", "availability": { "available": true, "availableUnits": 4, "reason": null, "message": "" },
+                         "pricing": { "nights": 1, "units": 1, "perNight": 2682, "roomTotal": 2682, "extraGuestTotal": 0, "taxesAndFees": 300, "total": 2982 },
+                         "rates": [ { "code": "best-available", "name": "Best Available Rate", "cancellation": { "free": true, "text": "Free cancellation up to 48 hours before check-in" } } ] } ] } }
+```
+
+Bookings live in `modules/customer/booking/booking.model.js` (`room`, `checkIn`, `checkOut`, `units`, `adults`, `children`, `guest`, `totalAmount`, `status`). Endpoints that create bookings are not part of this module yet, so until bookings exist every room shows its full `totalRooms`.
+
 ## Notes
 * Public endpoints only return active rooms whose category is active.
 * A category cannot be deleted while it still has rooms.

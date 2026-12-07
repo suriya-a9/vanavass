@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import toast from "react-hot-toast";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Icon } from "./Icons";
-import { BOOKING_TABS } from "./homeData";
+import { useResortInventory, categoryIcon } from "../../services/resortApi";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -42,8 +42,7 @@ const DateField = ({ label, value, min, onChange }) => (
             onClick={(e) => {
                 try {
                     e.currentTarget.showPicker?.();
-                } catch {
-                }
+                } catch { }
             }}
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
@@ -77,17 +76,34 @@ const Stepper = ({ label, value, min, max, onChange }) => (
     </div>
 );
 
-const BookingBar = ({ id, className = "", onSearch }) => {
+const BookingBar = ({ id, className = "", onSearch, initial = {} }) => {
+    const navigate = useNavigate();
+    const { categories, rooms } = useResortInventory();
     const [tab, setTab] = useState(0);
-    const [arrive, setArrive] = useState(() => addDays(toISO(new Date()), 1));
-    const [depart, setDepart] = useState(() => addDays(toISO(new Date()), 3));
-    const [adults, setAdults] = useState(2);
-    const [children, setChildren] = useState(0);
-    const [room, setRoom] = useState("Any room type");
+    const [arrive, setArrive] = useState(() => initial.arrive || addDays(toISO(new Date()), 1));
+    const [depart, setDepart] = useState(() => initial.depart || addDays(toISO(new Date()), 3));
+    const [adults, setAdults] = useState(initial.adults || 2);
+    const [children, setChildren] = useState(initial.children || 0);
+    const [room, setRoom] = useState(initial.room || "Any room type");
     const [guestsOpen, setGuestsOpen] = useState(false);
     const guestsRef = useRef(null);
 
-    const current = BOOKING_TABS[tab];
+    const tabs = useMemo(() => {
+        if (!categories.length) return [{ id: "", label: "Stay", icon: "hotel", rooms: [] }];
+        return categories.map((c) => ({
+            id: c._id,
+            label: c.name,
+            icon: categoryIcon(c.name),
+            rooms: rooms.filter((r) => (r.category?._id || r.category) === c._id).map((r) => r.title),
+        }));
+    }, [categories, rooms]);
+    const current = tabs[Math.min(tab, tabs.length - 1)];
+
+    useEffect(() => {
+        if (!initial.category) return;
+        const i = tabs.findIndex((t) => t.id === initial.category);
+        if (i >= 0) setTab(i);
+    }, [tabs]);
     const guestsLabel = `${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""
         }`;
 
@@ -120,9 +136,20 @@ const BookingBar = ({ id, className = "", onSearch }) => {
     };
 
     const submit = () => {
-        const payload = { type: current.label, arrive, depart, adults, children, room };
+        const payload = {
+            type: current.label,
+            category: current.id,
+            arrive,
+            depart,
+            adults,
+            children,
+            room: room === "Any room type" ? "" : room,
+        };
         if (onSearch) return onSearch(payload);
-        toast.success(`${current.label}: ${fmt(arrive)} \u2013 ${fmt(depart)}, ${guestsLabel}`);
+        const qs = new URLSearchParams({ arrive, depart, adults, children });
+        if (payload.category) qs.set("category", payload.category);
+        if (payload.room) qs.set("room", payload.room);
+        navigate(`/booking?${qs}`);
     };
 
     return (
@@ -130,16 +157,20 @@ const BookingBar = ({ id, className = "", onSearch }) => {
             <div
                 role="tablist"
                 aria-label="Stay type"
-                className="on-dark relative mx-auto grid w-[min(745px,100%)] grid-cols-3 rounded-t-[22px] bg-forest p-2.5"
+                className="on-dark relative mx-auto grid w-[min(745px,100%)] rounded-t-[22px] bg-forest p-2.5"
+                style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
             >
                 <span
                     aria-hidden="true"
-                    className="absolute inset-y-2.5 left-2.5 w-[calc((100%-1.25rem)/3)] rounded-full bg-cream transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                    style={{ transform: `translateX(${tab * 100}%)` }}
+                    className="absolute inset-y-2.5 left-2.5 rounded-full bg-cream transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    style={{
+                        width: `calc((100% - 1.25rem) / ${tabs.length})`,
+                        transform: `translateX(${Math.min(tab, tabs.length - 1) * 100}%)`,
+                    }}
                 />
-                {BOOKING_TABS.map((t, i) => (
+                {tabs.map((t, i) => (
                     <button
-                        key={t.label}
+                        key={t.id || t.label}
                         type="button"
                         role="tab"
                         aria-selected={tab === i}
@@ -147,8 +178,8 @@ const BookingBar = ({ id, className = "", onSearch }) => {
                         className={`relative z-10 flex h-10 items-center justify-center gap-2 rounded-full text-[14px] transition-colors duration-500 ${tab === i ? "text-forest" : "text-white hover:text-gold"
                             }`}
                     >
-                        <Icon name={t.icon} className="size-[18px]" />
-                        {t.label}
+                        <Icon name={t.icon} className="size-[18px] shrink-0" />
+                        <span className="truncate">{t.label}</span>
                     </button>
                 ))}
             </div>
@@ -169,9 +200,7 @@ const BookingBar = ({ id, className = "", onSearch }) => {
                         />
                     </FieldShell>
                     <div
-                        className={`absolute left-0 top-full z-40 mt-2 w-64 rounded-2xl bg-paper p-4 shadow-[0_24px_50px_-18px_rgba(0,0,0,0.45)] transition duration-300 ${guestsOpen
-                            ? "visible translate-y-0 opacity-100"
-                            : "invisible translate-y-2 opacity-0"
+                        className={`absolute left-0 top-full z-40 mt-2 w-64 rounded-2xl bg-paper p-4 shadow-[0_24px_50px_-18px_rgba(0,0,0,0.45)] transition duration-300 ${guestsOpen ? "visible translate-y-0 opacity-100" : "invisible translate-y-2 opacity-0"
                             }`}
                     >
                         <Stepper label="Adults" value={adults} min={1} max={12} onChange={setAdults} />
@@ -191,7 +220,10 @@ const BookingBar = ({ id, className = "", onSearch }) => {
                             <option key={r}>{r}</option>
                         ))}
                     </select>
-                    <Icon name="chevron" className="pointer-events-none absolute bottom-3.5 right-3 size-4 text-forest" />
+                    <Icon
+                        name="chevron"
+                        className="pointer-events-none absolute bottom-3.5 right-3 size-4 text-forest"
+                    />
                 </FieldShell>
 
                 <button

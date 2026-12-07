@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import Header from "../../layout/Header";
 import Footer from "../../layout/Footer";
 import Gratitude from "../../components/home/Gratitude";
-import { ROOMS, RESORT } from "../../components/home/homeData";
+import { RESORT } from "../../components/home/homeData";
+import { useResortInventory, roomImage, roomMeta, roomText } from "../../services/resortApi";
 import { Reveal, useParallax } from "../../utils/animations";
 import kerala from "../../assets/images/about-kerala.webp";
 import nature from "../../assets/images/about-nature.webp";
@@ -16,6 +17,7 @@ const story =
 const bookClass = "sweep inline-block rounded-xl bg-forest px-8 py-3 text-center font-medium text-white";
 
 export default function AboutUs() {
+    const { rooms, loading: roomsLoading } = useResortInventory();
     const bg = useParallax(0.025);
     useEffect(() => {
         const old = document.title;
@@ -127,28 +129,36 @@ export default function AboutUs() {
                         </Link>
                     </Reveal>
                     <div className="about-room-grid grid md:grid-cols-3">
-                        {ROOMS.map((room, i) => (
-                            <article key={room.title}>
+                        {rooms.map((room, i) => (
+                            <article key={room._id}>
                                 <Reveal
                                     variant="wipe"
                                     delay={i * 120}
-                                    className="about-room-image overflow-hidden rounded-xl"
+                                    className="about-room-image overflow-hidden rounded-xl bg-forest/10"
                                 >
-                                    <img
-                                        src={room.image}
-                                        alt={room.title}
-                                        className="wipe-img h-full w-full object-cover"
-                                    />
+                                    {roomImage(room) && (
+                                        <img
+                                            src={roomImage(room)}
+                                            alt={room.title}
+                                            loading="lazy"
+                                            className="wipe-img h-full w-full object-cover"
+                                        />
+                                    )}
                                 </Reveal>
                                 <Reveal delay={i * 100} className="mt-4">
                                     <h3 className="font-serif text-2xl">{room.title}</h3>
-                                    <p className="mt-2 text-sm text-muted">{room.meta}</p>
-                                    <p className="mt-4 border-t border-forest/15 pt-4 text-sm leading-relaxed">
-                                        {room.text}
-                                    </p>
+                                    <p className="mt-2 text-sm text-muted">{roomMeta(room)}</p>
+                                    {roomText(room) && (
+                                        <p className="mt-4 border-t border-forest/15 pt-4 text-sm leading-relaxed">
+                                            {roomText(room)}
+                                        </p>
+                                    )}
                                 </Reveal>
                             </article>
                         ))}
+                        {!roomsLoading && !rooms.length && (
+                            <p className="text-sm text-muted md:col-span-3">Rooms will be listed here soon.</p>
+                        )}
                     </div>
                 </section>
                 <section id="contact" className="about-contact relative isolate overflow-hidden">

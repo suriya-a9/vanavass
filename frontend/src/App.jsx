@@ -11,6 +11,7 @@ import PrivateRoute from "./utils/privateRoute";
 import { Toaster } from "react-hot-toast";
 import AboutUs from "./pages/commonPages/AboutUs";
 import Home from "./pages/commonPages/Home";
+import Booking from "./pages/commonPages/Booking";
 import MainLayout from "./layout/MainLayout";
 import ClientDashboard from "./pages/client/Dashboard";
 
@@ -28,6 +29,7 @@ function App() {
       <Routes>
         <Route path="/about" element={<AboutUs />} />
         <Route path="/" element={<Home />} />
+        <Route path="/booking" element={<Booking />} />
         <Route path="/admin" element={<AdminLogin />} />
         <Route element={<AdminGuard><AdminLayout /></AdminGuard>}>
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
@@ -35,8 +37,6 @@ function App() {
           <Route path="/admin/rooms" element={<AdminRooms />} />
           <Route path="/admin/inventory" element={<Navigate to="/admin/categories" replace />} />
         </Route>
-
-        {/* Legacy unguarded admin routes intentionally disabled. */}
 
         <Route
           element={

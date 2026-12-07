@@ -1,9 +1,6 @@
 import exploreOrchard from "../../assets/images/explore-orchard.webp";
 import explorePool from "../../assets/images/explore-pool.webp";
 import exploreViewpoint from "../../assets/images/explore-viewpoint.webp";
-import roomMudhouse from "../../assets/images/room-mudhouse.webp";
-import roomDormitory from "../../assets/images/room-dormitory.webp";
-import roomPremium from "../../assets/images/room-premium.webp";
 import offerNature from "../../assets/images/offer-nature.webp";
 import offerSerenity from "../../assets/images/offer-serenity.webp";
 import avatarNavin from "../../assets/images/avatar-navin.webp";
@@ -30,12 +27,6 @@ export const NAV_LINKS = [
 
 export const PARTNERS = ["makemytrip.com", "Tripadvisor.in"];
 
-export const BOOKING_TABS = [
-    { label: "Hotel", icon: "hotel", rooms: ["Premium room"] },
-    { label: "Cabins", icon: "cabin", rooms: ["Premium mud house stay"] },
-    { label: "Doms", icon: "dorm", rooms: ["Premium dormitory"] },
-];
-
 export const EXPLORE_ITEMS = [
     {
         tag: "Swim & unwind",
@@ -55,27 +46,6 @@ export const EXPLORE_ITEMS = [
         title: "Mountain Trekking & Viewpoint",
         text: "Hike up to an open viewpoint over the Western Ghats.",
         image: exploreViewpoint,
-    },
-];
-
-export const ROOMS = [
-    {
-        title: "Premium mud house stay",
-        meta: "Room size: 160 sq ft \u00b7 3 guests",
-        text: "Those seeking a unique, eco-friendly experience with a rustic charm, while enjoying modern comforts in the heart of nature.",
-        image: roomMudhouse,
-    },
-    {
-        title: "Premium dormitory",
-        meta: "Room size: 550 sq ft \u00b7 13 guests",
-        text: "Large groups or families seeking a spacious and comfortable retreat with all the amenities needed for a memorable stay in nature\u2019s lap.",
-        image: roomDormitory,
-    },
-    {
-        title: "Premium room",
-        meta: "Room size: 135 sq ft \u00b7 3 guests",
-        text: "Families, groups, or anyone seeking extra comfort and space in a serene, nature-filled setting.",
-        image: roomPremium,
     },
 ];
 

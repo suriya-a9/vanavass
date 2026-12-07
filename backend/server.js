@@ -13,6 +13,7 @@ const rateLimit = require("express-rate-limit");
 const adminAuthRouter = require("./modules/admin/auth/adminAuth.routes");
 const resortCategoryRouter = require("./modules/admin/resortCategory/resortCategory.routes");
 const roomRouter = require("./modules/admin/room/room.routes");
+const availabilityRouter = require("./modules/customer/availability/availability.routes");
 
 app.use(cors());
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
@@ -36,6 +37,7 @@ app.use("/api", limiter);
 app.use("/api/adminAuth", adminAuthRouter);
 app.use("/api/resortCategory", resortCategoryRouter);
 app.use("/api/room", roomRouter);
+app.use("/api/availability", availabilityRouter);
 
 app.use((err, req, res, next) => {
     logger.error(err.stack);
