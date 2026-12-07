@@ -1,0 +1,93 @@
+# Resort Categories & Rooms API
+
+Base URL: `http://localhost:<PORT>/api`  ·  Admin routes need `Authorization: Bearer <token>` (from `POST /adminAuth/login`).
+Images are uploaded as multipart files and returned as `/uploads/<file>` (prefix with the backend URL to display them).
+All responses look like `{ success, message?, data?, pagination? }`; errors return `{ success: false, message }`.
+
+## 1. Resort categories  (`/api/resortCategory`)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/` | public | Active categories (sorted by `sortOrder`) |
+| GET | `/:idOrSlug` | public | One active category |
+| GET | `/admin/list` | admin | All categories + `roomCount` |
+| POST | `/` | admin | Create (JSON or multipart with optional `image`) |
+| PUT | `/:id` | admin | Update any field / replace `image` |
+| DELETE | `/:id` | admin | Delete (409 while rooms still use it) |
+
+Fields: `name` (required, unique, case-insensitive), `description`, `sortOrder`, `isActive`, `image`. `slug` is generated.
+
+```json
+POST /api/resortCategory
+{ "name": "Cabins", "description": "Wooden cabins in the hills", "sortOrder": 2 }
+```
+
+## 2. Rooms  (`/api/room`)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/` | public | Active rooms in active categories (filters below) |
+| GET | `/:idOrSlug` | public | Room detail |
+| GET | `/admin/list` | admin | All rooms (`?status=active\|inactive`) |
+| GET | `/admin/:idOrSlug` | admin | Any room |
+| POST | `/` | admin | **Create a room for a category** (`category` = category id) |
+| PUT | `/:id` | admin | Partial update (nested groups are merged) |
+| DELETE | `/:id` | admin | Delete room + its image files |
+
+List filters: `category` (id or slug), `guests`, `minPrice`, `maxPrice`, `search`, `sort` (`price_asc` `price_desc` `newest`), `page`, `limit` (max 50).
+
+### Room fields (mapped to the property page)
+
+| Group | Field | Example |
+|---|---|---|
+| Basic | `category` *(required)*, `title` *(required)*, `stayType`, `shortDescription`, `description` | "Premium Mud House Stay", "Private Room in a Resort" |
+| Layout | `floor`, `view`, `roomSize` (sq ft), `bedrooms`, `beds: [{type,count}]`, `extraBed {available,details}`, `bathroom {attached,details}` | "Ground Floor", "Countryside View", `[{"type":"King Bed","count":1}]` |
+| Guests | `maxGuests` *(required)*, `baseOccupancy`, `extraGuestCharge` | 3, 2, 500 |
+| Amenities | `amenities: [String]`, `rules: [String]`, `checkInTime`, `checkOutTime` | ["Hot & Cold Water","Towels"] |
+| Price | `price {original, perNight *(required)*, taxesAndFees, currency}` | `{"original":3000,"perNight":2682,"taxesAndFees":300}` |
+| Meals | `meals {available, details, cuisines[]}` | "Meals available at extra charges" |
+| Cancellation | `cancellationPolicy {freeCancellation, freeCancellationBeforeHours, details}` | `{"freeCancellation":true,"freeCancellationBeforeHours":48}` |
+| Other | `images` (files, max 10), `totalRooms`, `sortOrder`, `isActive` | |
+
+Response also includes computed `totalPerNight` (perNight + taxesAndFees) and `discountPercent`.
+
+### Create room (JSON, no photos)
+```json
+POST /api/room
+{
+  "category": "<category _id>",
+  "title": "Premium Mud House Stay",
+  "stayType": "Private Room in a Resort",
+  "description": "Eco-friendly stay with rustic charm and modern comforts.",
+  "floor": "Ground Floor", "view": "Countryside View", "roomSize": 160, "bedrooms": 1,
+  "beds": [{ "type": "King Bed", "count": 1 }],
+  "extraBed": { "available": true, "details": "Extra 1 Mattress available" },
+  "bathroom": { "attached": true, "details": "Attached Bathroom" },
+  "maxGuests": 3, "baseOccupancy": 2,
+  "amenities": ["Hot & Cold Water", "Toiletries", "Towels", "Cupboards with Locks", "Closet", "Chair"],
+  "price": { "original": 3000, "perNight": 2682, "taxesAndFees": 300 },
+  "meals": { "available": true, "details": "Meals available at extra charges", "cuisines": ["North Indian", "Local"] },
+  "cancellationPolicy": { "freeCancellation": true, "freeCancellationBeforeHours": 48 },
+  "checkInTime": "12:00 PM", "checkOutTime": "10:00 AM",
+  "rules": ["Pets not allowed", "Smoking within the premises is not allowed"],
+  "totalRooms": 4
+}
+```
+
+### Create room with photos (multipart/form-data)
+Send the same fields; objects and arrays go in as JSON strings, photos in the repeated `images` field:
+```
+category=<id>  title=Premium Room  maxGuests=3
+price={"original":3500,"perNight":3000,"taxesAndFees":250}
+beds=[{"type":"Queen Bed","count":1}]   amenities=["Wi-Fi","Towels"]
+images=@a.jpg  images=@b.jpg
+```
+
+### Update room images
+`PUT /api/room/:id` appends any new `images` files. Send `keepImages=["/uploads/a.png"]` (JSON array) to choose which
+existing photos stay; the others are deleted. Omit `keepImages` to keep them all.
+
+## Notes
+* Public endpoints only return active rooms whose category is active.
+* A category cannot be deleted while it still has rooms.
+* Run `npm install` (adds `multer`, which `middleware/fileUpload.js` already required).

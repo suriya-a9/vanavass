@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { scrollToId } from "./utils/animations";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import AdminLogin from "./pages/admin/Login";
 import AdminDashboard from "./pages/admin/Dashboard";
+import AdminCategories from "./pages/admin/Categories";
+import AdminRooms from "./pages/admin/Rooms";
 import AdminLayout from "./admin/layouts/AdminLayout";
 import AdminGuard from "./admin/layouts/AdminGuard";
 import PrivateRoute from "./utils/privateRoute";
@@ -27,13 +29,14 @@ function App() {
         <Route path="/about" element={<AboutUs />} />
         <Route path="/" element={<Home />} />
         <Route path="/admin" element={<AdminLogin />} />
-        {/* <Route element={<AdminGuard><AdminLayout /></AdminGuard>}>
+        <Route element={<AdminGuard><AdminLayout /></AdminGuard>}>
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        </Route> */}
-
-        <Route element={<AdminLayout />}>
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/categories" element={<AdminCategories />} />
+          <Route path="/admin/rooms" element={<AdminRooms />} />
+          <Route path="/admin/inventory" element={<Navigate to="/admin/categories" replace />} />
         </Route>
+
+        {/* Legacy unguarded admin routes intentionally disabled. */}
 
         <Route
           element={
