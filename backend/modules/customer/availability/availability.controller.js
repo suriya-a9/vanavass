@@ -5,7 +5,7 @@ const Booking = require("../booking/booking.model");
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_NIGHTS = 30;
 const MAX_ROOMS = 10;
-const BLOCKING_STATUSES = ["pending", "confirmed"];
+const BLOCKING_STATUSES = ["confirmed"];
 
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 
@@ -154,6 +154,8 @@ exports.checkAvailability = async (req, res, next) => {
             };
         });
 
+        const availableRooms = data.filter((room) => room.availability.available);
+
         res.status(200).json({
             success: true,
             data: {
@@ -166,7 +168,8 @@ exports.checkAvailability = async (req, res, next) => {
                     guests,
                     rooms: units,
                 },
-                rooms: data,
+                rooms: availableRooms,
+                unavailableCount: data.length - availableRooms.length,
             },
         });
     } catch (err) {

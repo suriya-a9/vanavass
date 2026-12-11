@@ -69,6 +69,13 @@ const Header = () => {
                 <div className="flex items-center gap-3">
                     <button
                         type="button"
+                        onClick={() => navigate("/account")}
+                        className="hidden rounded-xl border border-peach/35 px-4 py-2.5 text-[14px] font-medium text-peach transition hover:bg-white/10 lg:inline-flex"
+                    >
+                        My Account
+                    </button>
+                    <button
+                        type="button"
                         onClick={go("book")}
                         style={{ "--sweep": "var(--color-gold)" }}
                         className="sweep rounded-xl bg-cream px-6 py-2.5 text-[16px] font-medium text-forest"
@@ -120,6 +127,21 @@ const Header = () => {
                                 </a>
                             </li>
                         ))}
+                        <li
+                            className={`transition duration-500 ${open ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}
+                        >
+                            <button
+                                type="button"
+                                tabIndex={open ? 0 : -1}
+                                onClick={() => {
+                                    setOpen(false);
+                                    navigate("/account");
+                                }}
+                                className="block w-full border-b border-peach/15 py-3 text-left"
+                            >
+                                My Account
+                            </button>
+                        </li>
                     </ul>
                 </nav>
             </div>

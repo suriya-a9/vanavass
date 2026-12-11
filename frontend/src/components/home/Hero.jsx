@@ -63,7 +63,7 @@ const Hero = () => {
                     <BookingBar id="book" />
                 </div>
                 <div
-                    className="intro mx-auto flex max-w-[1294px] flex-wrap items-center justify-center gap-x-24 gap-y-2 px-6 py-8 text-[clamp(1.1rem,1.6vw,1.4rem)] font-medium text-ink"
+                    className="intro relative z-0 mx-auto flex max-w-[1294px] flex-wrap items-center justify-center gap-x-24 gap-y-2 px-6 py-8 text-[clamp(1.1rem,1.6vw,1.4rem)] font-medium text-ink"
                     style={{ "--delay": "1500ms" }}
                 >
                     {PARTNERS.map((p) => (

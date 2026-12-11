@@ -1,4 +1,4 @@
-import { LayoutDashboard, Layers3, BedDouble } from "lucide-react";
+import { LayoutDashboard, Layers3, BedDouble, CalendarCheck } from "lucide-react";
 import resortLogo from "../../assets/images/logo.png";
 export const BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "") + "/api";
 
@@ -7,14 +7,23 @@ export const menu = [
   ["dashboard", "Dashboard", LayoutDashboard],
   ["categories", "Categories", Layers3],
   ["rooms", "Rooms", BedDouble],
+  ["bookings", "Bookings", CalendarCheck],
 ];
 
 export async function request(path, { method = "GET", body, token, form = false } = {}) {
   const r = await fetch(BASE + path, {
     method,
     headers: {
-      ...(form ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(form
+        ? {}
+        : {
+          "Content-Type": "application/json",
+        }),
+      ...(token
+        ? {
+          Authorization: `Bearer ${token}`,
+        }
+        : {}),
     },
     body: body ? (form ? body : JSON.stringify(body)) : undefined,
   });
@@ -40,8 +49,7 @@ export const btn =
 export function Field({ label, children }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</span>
-      {children}
+      <span className="text-xs font-semibold uppercase tracking-wider text-stone-500"> {label} </span> {children}{" "}
     </label>
   );
 }

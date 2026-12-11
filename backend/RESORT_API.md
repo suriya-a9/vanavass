@@ -117,3 +117,36 @@ Bookings live in `modules/customer/booking/booking.model.js` (`room`, `checkIn`,
 * Public endpoints only return active rooms whose category is active.
 * A category cannot be deleted while it still has rooms.
 * Run `npm install` (adds `multer`, which `middleware/fileUpload.js` already required).
+
+
+## 4. Bookings (`/api/booking`)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/` | public | Create a pending booking request |
+| GET | `/admin/list?page=1&limit=20&status=pending&search=` | admin | Search and paginate bookings |
+| PATCH | `/admin/:id/status` | admin | Change status to pending, confirmed, cancelled or completed |
+
+Create booking request:
+```json
+{
+  "room": "<room _id>",
+  "arrive": "2026-12-25",
+  "depart": "2026-12-27",
+  "adults": 2,
+  "children": 1,
+  "units": 1,
+  "guest": {
+    "email": "lead@example.com",
+    "phone": "+91 9876543210",
+    "specialRequests": "Late arrival"
+  },
+  "guests": [
+    { "name": "Lead Guest", "age": 34, "gender": "male", "type": "adult" },
+    { "name": "Second Adult", "age": 31, "gender": "female", "type": "adult" },
+    { "name": "Child", "age": 8, "gender": "prefer_not_to_say", "type": "child" }
+  ],
+  "paymentMethod": "upi"
+}
+```
+The API validates dates, room capacity, all guest records, adult/child totals, email and phone. It calculates price from the room's current server-side price and checks overlapping pending/confirmed bookings before creating a pending request. Payment selection is only a recorded preference; this API does not charge a card, verify UPI, or integrate a payment gateway. Admin booking list response is `{ success, data: { items, pagination } }`.

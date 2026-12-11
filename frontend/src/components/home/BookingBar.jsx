@@ -86,24 +86,25 @@ const BookingBar = ({ id, className = "", onSearch, initial = {} }) => {
     const [children, setChildren] = useState(initial.children || 0);
     const [room, setRoom] = useState(initial.room || "Any room type");
     const [guestsOpen, setGuestsOpen] = useState(false);
+    const [roomOpen, setRoomOpen] = useState(false);
     const guestsRef = useRef(null);
+    const roomRef = useRef(null);
 
     const tabs = useMemo(() => {
-        if (!categories.length) return [{ id: "", label: "Stay", icon: "hotel", rooms: [] }];
-        return categories.map((c) => ({
+        const categoryTabs = categories.map((c) => ({
             id: c._id,
             label: c.name,
             icon: categoryIcon(c.name),
-            rooms: rooms.filter((r) => (r.category?._id || r.category) === c._id).map((r) => r.title),
+            rooms: rooms.filter((r) => String(r.category?._id || r.category) === String(c._id)).map((r) => r.title),
         }));
+        return [{ id: "", label: "All", icon: "hotel", rooms: rooms.map((r) => r.title) }, ...categoryTabs];
     }, [categories, rooms]);
     const current = tabs[Math.min(tab, tabs.length - 1)];
 
     useEffect(() => {
-        if (!initial.category) return;
-        const i = tabs.findIndex((t) => t.id === initial.category);
-        if (i >= 0) setTab(i);
-    }, [tabs]);
+        const i = tabs.findIndex((t) => String(t.id) === String(initial.category || ""));
+        setTab(i >= 0 ? i : 0);
+    }, [tabs, initial.category]);
     const guestsLabel = `${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""
         }`;
 
@@ -111,6 +112,7 @@ const BookingBar = ({ id, className = "", onSearch, initial = {} }) => {
         if (!guestsOpen) return;
         const onDown = (e) => {
             if (!guestsRef.current?.contains(e.target)) setGuestsOpen(false);
+            if (!roomRef.current?.contains(e.target)) setRoomOpen(false);
         };
         const onKey = (e) => e.key === "Escape" && setGuestsOpen(false);
         document.addEventListener("pointerdown", onDown);
@@ -131,8 +133,22 @@ const BookingBar = ({ id, className = "", onSearch, initial = {} }) => {
         setDepart(v <= arrive ? addDays(arrive, 1) : v);
     };
     const changeTab = (i) => {
+        const nextTab = tabs[i];
         setTab(i);
         setRoom("Any room type");
+        setRoomOpen(false);
+
+        if (onSearch && nextTab) {
+            onSearch({
+                type: nextTab.label,
+                category: nextTab.id,
+                arrive,
+                depart,
+                adults,
+                children,
+                room: "",
+            });
+        }
     };
 
     const submit = () => {
@@ -153,7 +169,10 @@ const BookingBar = ({ id, className = "", onSearch, initial = {} }) => {
     };
 
     return (
-        <div id={id} className={`mx-auto w-full max-w-[1390px] px-4 sm:px-7 ${className}`}>
+        <div
+            id={id}
+            className={`relative ${guestsOpen ? "z-[80]" : "z-0"} mx-auto w-full max-w-[1390px] px-4 sm:px-7 ${className}`}
+        >
             <div
                 role="tablist"
                 aria-label="Stay type"
@@ -184,11 +203,13 @@ const BookingBar = ({ id, className = "", onSearch, initial = {} }) => {
                 ))}
             </div>
 
-            <div className="grid items-center gap-1 rounded-[22px] bg-cream p-3 shadow-[0_24px_50px_-22px_rgba(0,0,0,0.5)] sm:grid-cols-2 sm:p-4 lg:grid-cols-[1fr_1fr_1fr_1.1fr_auto]">
+            <div
+                className={`relative ${guestsOpen ? "z-[80]" : "z-0"} grid items-center gap-1 rounded-[22px] bg-cream p-3 shadow-[0_24px_50px_-22px_rgba(0,0,0,0.5)] sm:grid-cols-2 sm:p-4 lg:grid-cols-[1fr_1fr_1fr_1.1fr_auto]`}
+            >
                 <DateField label="Arrive" value={arrive} min={toISO(new Date())} onChange={changeArrive} />
                 <DateField label="Depart" value={depart} min={addDays(arrive, 1)} onChange={changeDepart} />
 
-                <div ref={guestsRef} className="relative">
+                <div ref={guestsRef} className={`relative ${guestsOpen ? "z-50" : "z-0"}`}>
                     <FieldShell label="Guests" className="cursor-pointer">
                         <span className={valueCls}>{guestsLabel}</span>
                         <button
@@ -200,7 +221,7 @@ const BookingBar = ({ id, className = "", onSearch, initial = {} }) => {
                         />
                     </FieldShell>
                     <div
-                        className={`absolute left-0 top-full z-40 mt-2 w-64 rounded-2xl bg-paper p-4 shadow-[0_24px_50px_-18px_rgba(0,0,0,0.45)] transition duration-300 ${guestsOpen ? "visible translate-y-0 opacity-100" : "invisible translate-y-2 opacity-0"
+                        className={`absolute left-0 top-full z-[60] mt-2 w-64 pointer-events-auto rounded-2xl bg-paper p-4 shadow-[0_24px_50px_-18px_rgba(0,0,0,0.45)] transition duration-300 ${guestsOpen ? "visible translate-y-0 opacity-100" : "invisible translate-y-2 opacity-0"
                             }`}
                     >
                         <Stepper label="Adults" value={adults} min={1} max={12} onChange={setAdults} />
@@ -208,23 +229,41 @@ const BookingBar = ({ id, className = "", onSearch, initial = {} }) => {
                     </div>
                 </div>
 
-                <FieldShell label="Room">
-                    <select
-                        value={room}
-                        onChange={(e) => setRoom(e.target.value)}
-                        aria-label="Room type"
-                        className={`${valueCls} w-full cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none`}
+                <div ref={roomRef} className={`relative ${roomOpen ? "z-[70]" : "z-0"}`}>
+                    <FieldShell label="Room" className="cursor-pointer">
+                        <button
+                            type="button"
+                            aria-label="Choose room type"
+                            aria-expanded={roomOpen}
+                            onClick={() => setRoomOpen((v) => !v)}
+                            className={`${valueCls} flex w-full items-center justify-between gap-3 text-left`}
+                        >
+                            <span className="truncate">{room}</span>
+                            <Icon
+                                name="chevron"
+                                className={`size-4 shrink-0 text-forest transition-transform ${roomOpen ? "rotate-180" : ""}`}
+                            />
+                        </button>
+                    </FieldShell>
+                    <div
+                        className={`absolute left-0 right-0 top-full z-[90] mt-2 overflow-hidden rounded-2xl border border-forest/10 bg-paper p-2 shadow-[0_20px_45px_-18px_rgba(0,0,0,.35)] transition-all duration-200 ${roomOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0 pointer-events-none"}`}
                     >
-                        <option>Any room type</option>
-                        {current.rooms.map((r) => (
-                            <option key={r}>{r}</option>
+                        {["Any room type", ...current.rooms].map((option) => (
+                            <button
+                                key={option}
+                                type="button"
+                                onClick={() => {
+                                    setRoom(option);
+                                    setRoomOpen(false);
+                                }}
+                                className={`flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm transition hover:bg-forest/8 ${room === option ? "bg-forest/8 font-semibold text-forest-deep" : "text-ink"}`}
+                            >
+                                <span>{option}</span>
+                                {room === option && <span className="text-forest">✓</span>}
+                            </button>
                         ))}
-                    </select>
-                    <Icon
-                        name="chevron"
-                        className="pointer-events-none absolute bottom-3.5 right-3 size-4 text-forest"
-                    />
-                </FieldShell>
+                    </div>
+                </div>
 
                 <button
                     type="button"
