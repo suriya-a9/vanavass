@@ -13,6 +13,7 @@ import { Toaster } from "react-hot-toast";
 import AboutUs from "./pages/commonPages/AboutUs";
 import Home from "./pages/commonPages/Home";
 import Booking from "./pages/commonPages/Booking";
+import Gallery from "./pages/commonPages/Gallery";
 import MainLayout from "./layout/MainLayout";
 import ClientDashboard from "./pages/client/Dashboard";
 import CustomerAccount from "./pages/customer/CustomerAccount";
@@ -32,6 +33,7 @@ function App() {
         <Route path="/about" element={<AboutUs />} />
         <Route path="/" element={<Home />} />
         <Route path="/booking" element={<Booking />} />
+        <Route path="/gallery" element={<Gallery />} />
         <Route path="/account" element={<CustomerAccount />} />
         <Route path="/admin" element={<AdminLogin />} />
         <Route element={<AdminGuard><AdminLayout /></AdminGuard>}>

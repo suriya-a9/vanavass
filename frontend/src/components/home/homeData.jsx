@@ -21,7 +21,7 @@ export const NAV_LINKS = [
     { label: "About", id: "about" },
     { label: "Rooms", id: "rooms" },
     { label: "Offers", id: "offers" },
-    { label: "Gallery", id: "explore" },
+    { label: "Gallery", id: "gallery" },
     { label: "Contact", id: "contact" },
 ];
 

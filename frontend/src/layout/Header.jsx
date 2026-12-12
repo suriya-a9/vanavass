@@ -14,10 +14,20 @@ const Header = () => {
     const navigate = useNavigate();
     const onAbout = location.pathname === "/about";
     const onBooking = location.pathname === "/booking";
-    const offHome = onAbout || onBooking;
+    const onGallery = location.pathname === "/gallery";
+    const offHome = onAbout || onBooking || onGallery || location.pathname === "/account";
     const leavesPage = (id) => offHome && id !== "contact" && !(onBooking && id === "book");
-    const active = onAbout ? "about" : onBooking ? "rooms" : section;
-    const hrefFor = (id) => (id === "about" ? "/about" : id === "home" ? "/" : leavesPage(id) ? `/#${id}` : `#${id}`);
+    const active = onAbout ? "about" : onBooking ? "rooms" : onGallery ? "gallery" : section;
+    const hrefFor = (id) =>
+        id === "about"
+            ? "/about"
+            : id === "gallery"
+                ? "/gallery"
+                : id === "home"
+                    ? "/"
+                    : leavesPage(id)
+                        ? `/#${id}`
+                        : `#${id}`;
 
     useEffect(() => {
         const onKey = (e) => e.key === "Escape" && setOpen(false);
@@ -28,10 +38,15 @@ const Header = () => {
     const go = (id) => (e) => {
         e.preventDefault();
         setOpen(false);
-        if (id === "about") {
+        if (id === "home") {
+            if (location.pathname !== "/") navigate("/");
+            else window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (id === "about") {
             if (!onAbout) navigate("/about");
             else window.scrollTo({ top: 0, behavior: "smooth" });
-        } else if (leavesPage(id)) navigate(id === "home" ? "/" : `/#${id}`);
+        } else if (id === "gallery") {
+            if (!onGallery) navigate("/gallery");
+        } else if (leavesPage(id)) navigate(`/#${id}`);
         else scrollToId(id);
     };
 
