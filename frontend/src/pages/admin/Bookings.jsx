@@ -63,6 +63,21 @@ export default function AdminBookings() {
     }
   }
 
+  async function updateVisitStatus(item, nextVisitStatus) {
+    try {
+      await api(`/booking/admin/${item._id}/visit-status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitStatus: nextVisitStatus }),
+      });
+      toast.success(nextVisitStatus === "visited" ? "Guest marked as visited" : "Guest marked as not visited");
+      setSelected((current) => current ? { ...current, visitStatus: nextVisitStatus } : current);
+      load();
+    } catch (error) {
+      toast.error(error.message || "Unable to update guest visit status");
+    }
+  }
+
   return (
     <div className="animate-[vika-admin-pop_.35s_ease-out] space-y-7">
       <SectionTitle
@@ -229,6 +244,10 @@ export default function AdminBookings() {
                 <p className={muted}>Special requests</p>
                 <p>{selected.guest?.specialRequests || "None"}</p>
               </div>
+              <div>
+                <p className={muted}>Guest visit status</p>
+                <p className="font-medium capitalize">{(selected.visitStatus || "pending").replace("_", " ")}</p>
+              </div>
             </div>
             <h3 className="mt-6 font-semibold">Guest details</h3>
             <div className="mt-2 divide-y divide-stone-100 dark:divide-stone-800">
@@ -244,24 +263,50 @@ export default function AdminBookings() {
               ))}
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
-              <button
-                onClick={() => updateStatus(selected, "confirmed")}
-                className={btn + " bg-emerald-700 text-white"}
-              >
-                Confirm
-              </button>
-              <button
-                onClick={() => updateStatus(selected, "cancelled")}
-                className={btn + " bg-red-600 text-white"}
-              >
-                Cancel booking
-              </button>
-              <button
-                onClick={() => updateStatus(selected, "completed")}
-                className={btn + " border border-stone-200"}
-              >
-                Mark completed
-              </button>
+              {selected.status === "pending" && (
+                <button
+                  onClick={() => updateStatus(selected, "confirmed")}
+                  className={btn + " bg-emerald-700 text-white"}
+                >
+                  Confirm
+                </button>
+              )}
+              {["pending", "confirmed"].includes(selected.status) && (
+                <button
+                  onClick={() => updateStatus(selected, "cancelled")}
+                  className={btn + " bg-red-600 text-white"}
+                >
+                  Cancel booking
+                </button>
+              )}
+              {selected.status === "confirmed" && (
+                <>
+                  <button
+                    onClick={() => updateVisitStatus(selected, "visited")}
+                    disabled={selected.visitStatus === "visited"}
+                    className={btn + " bg-emerald-700 text-white disabled:opacity-50"}
+                  >
+                    Customer visited
+                  </button>
+                  <button
+                    onClick={() => updateVisitStatus(selected, "not_visited")}
+                    disabled={selected.visitStatus === "not_visited"}
+                    className={btn + " border border-stone-200 disabled:opacity-50"}
+                  >
+                    Did not visit
+                  </button>
+                </>
+              )}
+              {selected.status === "completed" && (
+                <span className="rounded-full bg-stone-100 px-3 py-2 text-sm font-medium text-stone-600">
+                  Stay completed
+                </span>
+              )}
+              {selected.status === "cancelled" && (
+                <span className="rounded-full bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+                  Booking cancelled
+                </span>
+              )}
             </div>
           </div>
         </div>
