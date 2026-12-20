@@ -10,5 +10,8 @@
     "mongoose": "^9.13.2",
     "multer": "^2.5.0",
     "winston": "^3.19.0"
+  },
+  "scripts": {
+    "start": "node server.js"
   }
 }
