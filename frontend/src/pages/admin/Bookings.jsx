@@ -78,6 +78,21 @@ export default function AdminBookings() {
     }
   }
 
+  async function updateCodPaymentStatus(item, paymentStatus) {
+    try {
+      const updated = await api(`/booking/admin/${item._id}/payment-status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentStatus }),
+      });
+      toast.success("COD payment status updated");
+      setSelected((current) => current ? { ...current, ...(updated || {}), paymentStatus } : current);
+      load();
+    } catch (error) {
+      toast.error(error.message || "Unable to update COD payment status");
+    }
+  }
+
   return (
     <div className="animate-[vika-admin-pop_.35s_ease-out] space-y-7">
       <SectionTitle
@@ -133,6 +148,7 @@ export default function AdminBookings() {
                     "Stay dates",
                     "Guests",
                     "Amount",
+                    "Payment",
                     "Status",
                     "",
                   ].map((x) => (
@@ -161,6 +177,10 @@ export default function AdminBookings() {
                       {item.adults} adult · {item.children} child
                     </td>
                     <td className="px-5 py-4 font-semibold">{money(item.totalAmount)}</td>
+                    <td className="px-5 py-4">
+                      <p className="text-xs font-medium uppercase">{item.paymentMethod === "cod" ? "COD" : item.paymentMethod === "online" ? "Online" : item.paymentMethod?.replaceAll("_", " ")}</p>
+                      <p className={`text-xs capitalize ${muted}`}>{item.paymentStatus || "pending"}</p>
+                    </td>
                     <td className="px-5 py-4">
                       <span className="rounded-full bg-stone-100 px-3 py-1 text-[10px] font-bold uppercase dark:bg-stone-800">
                         {item.status}
@@ -237,8 +257,30 @@ export default function AdminBookings() {
               <div>
                 <p className={muted}>Payment</p>
                 <p>{selected.paymentMethod?.replaceAll("_", " ")}</p>
-                <p>{selected.paymentStatus}</p>
+                <p className="capitalize">Status: {selected.paymentStatus}</p>
                 <p>{money(selected.totalAmount)}</p>
+                {selected.payment?.razorpayOrderId && (
+                  <p className="mt-2 break-all text-xs">Razorpay order: {selected.payment.razorpayOrderId}</p>
+                )}
+                {selected.payment?.razorpayPaymentId && (
+                  <p className="break-all text-xs">Razorpay payment: {selected.payment.razorpayPaymentId}</p>
+                )}
+                {selected.payment?.paidAt && (
+                  <p className="text-xs">Paid at: {new Date(selected.payment.paidAt).toLocaleString("en-IN")}</p>
+                )}
+                {selected.paymentMethod === "cod" && (
+                  <label className="mt-3 block text-xs font-semibold">
+                    COD collection status
+                    <select
+                      className={input + " mt-2 w-full py-2"}
+                      value={selected.paymentStatus === "paid" ? "paid" : "pending"}
+                      onChange={(e) => updateCodPaymentStatus(selected, e.target.value)}
+                    >
+                      <option value="pending">Pending collection</option>
+                      <option value="paid">Collected / Paid</option>
+                    </select>
+                  </label>
+                )}
               </div>
               <div>
                 <p className={muted}>Special requests</p>

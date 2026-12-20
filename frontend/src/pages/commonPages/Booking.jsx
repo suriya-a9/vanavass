@@ -12,11 +12,19 @@ const STEPS = ["Room", "Guest details", "Payment"];
 const ORIGIN = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const API = `${ORIGIN}/api`;
 const methods = [
-  ["upi", "UPI"],
-  ["card", "Debit / Credit Card"],
-  ["net_banking", "Net Banking"],
-  ["pay_at_property", "Pay at property — availability to be confirmed"],
+  ["online", "Pay online with Razorpay"],
+  ["cod", "Cash on arrival (COD)"],
 ];
+
+const loadRazorpay = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 const blankGuest = (type) => ({ name: "", age: type === "adult" ? "" : "", gender: "", type });
 const dateLabel = (v) =>
   v
@@ -48,7 +56,7 @@ export default function Booking() {
     ...Array.from({ length: search.adults }, () => blankGuest("adult")),
     ...Array.from({ length: search.children }, () => blankGuest("child")),
   ]);
-  const [paymentMethod, setPaymentMethod] = useState("upi");
+  const [paymentMethod, setPaymentMethod] = useState("online");
   const [saving, setSaving] = useState(false);
   const [booking, setBooking] = useState(null);
 
@@ -116,6 +124,61 @@ export default function Booking() {
     setStep(2);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const startOnlinePayment = async (bookingRecord) => {
+    const loaded = await loadRazorpay();
+    if (!loaded) throw new Error("Unable to load Razorpay checkout. Check your internet connection.");
+    const orderResponse = await fetch(`${API}/booking/${bookingRecord._id}/payment/order`, { method: "POST" });
+    const orderJson = await orderResponse.json().catch(() => ({}));
+    if (!orderResponse.ok || orderJson.success === false) throw new Error(orderJson.message || "Unable to start online payment.");
+    const order = orderJson.data;
+
+    return new Promise((resolve, reject) => {
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "Vanavass Resort",
+        description: `Booking ${bookingRecord.bookingReference}`,
+        order_id: order.orderId,
+        prefill: {
+          name: bookingRecord.guest?.name || "",
+          email: bookingRecord.guest?.email || "",
+          contact: bookingRecord.guest?.phone || "",
+        },
+        notes: { bookingReference: bookingRecord.bookingReference },
+        theme: { color: "#064e46" },
+        handler: async (paymentResponse) => {
+          try {
+            const verifyResponse = await fetch(`${API}/booking/${bookingRecord._id}/payment/verify`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(paymentResponse),
+            });
+            const verifyJson = await verifyResponse.json().catch(() => ({}));
+            if (!verifyResponse.ok || verifyJson.success === false) throw new Error(verifyJson.message || "Payment verification failed.");
+            resolve(verifyJson.data);
+          } catch (error) {
+            reject(error);
+          }
+        },
+        modal: {
+          ondismiss: () => resolve({ ...bookingRecord, paymentStatus: "pending" }),
+        },
+      });
+      checkout.on("payment.failed", async (event) => {
+        try {
+          await fetch(`${API}/booking/${bookingRecord._id}/payment/failed`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reason: event.error?.description || "Payment failed" }),
+          });
+        } catch (_) {}
+        reject(new Error(event.error?.description || "Payment failed. You can retry from your booking details."));
+      });
+      checkout.open();
+    });
+  };
+
   const submitBooking = async () => {
     if (!chosenRoom) return;
     setSaving(true);
@@ -137,7 +200,12 @@ export default function Booking() {
       });
       const json = await response.json().catch(() => ({}));
       if (!response.ok || json.success === false) throw new Error(json.message || "Unable to create booking.");
-      setBooking(json.data);
+      let created = json.data;
+      if (paymentMethod === "online") {
+        toast("Complete your payment in the Razorpay window.");
+        created = await startOnlinePayment(created);
+      }
+      setBooking(created);
       setStep(3);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
@@ -395,8 +463,7 @@ export default function Booking() {
             </p>
             <h2 className="mt-2 font-serif text-3xl text-forest-deep">Choose how to pay</h2>
             <p className="mt-2 text-[13px] text-muted">
-              Payment options are collected as a preference only. No payment is processed in this booking
-              flow.
+              Pay securely online using Razorpay, or choose cash payment at the resort.
             </p>
             <div className="mt-8 grid items-start gap-7 lg:grid-cols-[1fr_300px]">
               <div className="rounded-xl bg-white p-6">
@@ -418,8 +485,7 @@ export default function Booking() {
                   ))}
                 </div>
                 <p className="mt-4 text-[11px] text-muted">
-                  No payment is processed in this design prototype. Actual payment support must be
-                  confirmed by the property.
+                  Online payments are processed securely by Razorpay. COD payments remain pending until the resort records collection.
                 </p>
                 <div className="mt-5 flex gap-3">
                   <button
@@ -433,7 +499,7 @@ export default function Booking() {
                     onClick={submitBooking}
                     className="flex-1 bg-forest-deep py-3 text-xs font-semibold uppercase text-white disabled:opacity-50"
                   >
-                    {saving ? "Submitting…" : "Confirm booking"}
+                    {saving ? "Processing…" : paymentMethod === "online" ? "Continue to secure payment" : "Place COD booking"}
                   </button>
                 </div>
               </div>
@@ -449,13 +515,17 @@ export default function Booking() {
                 ✓
               </div>
               <p className="mt-5 text-[10px] font-semibold uppercase tracking-[.18em] text-forest">
-                Booking request received
+                {booking.paymentMethod === "online" && booking.paymentStatus === "paid" ? "Payment successful" : "Booking request received"}
               </p>
               <h2 className="mt-2 font-serif text-3xl text-forest-deep">
                 Thank you for choosing Vanavass
               </h2>
               <p className="mt-2 text-sm text-muted">
-                Your booking details are summarised below. Confirmation is subject to property approval.
+                {booking.paymentMethod === "online" && booking.paymentStatus === "paid"
+                  ? "Your online payment has been verified. Booking confirmation is subject to property approval."
+                  : booking.paymentMethod === "cod"
+                    ? "Your COD booking request has been received. Payment is due at the resort."
+                    : "Your booking details are summarised below. Confirmation is subject to property approval."}
               </p>
               <p className="mt-4 inline-block rounded-full bg-forest/10 px-4 py-2 text-xs">
                 Reference: {booking.bookingReference}
@@ -490,7 +560,10 @@ export default function Booking() {
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-muted">Payment method</p>
                   <p className="mt-2 capitalize">{booking.paymentMethod?.replaceAll("_", " ")}</p>
-                  <p className="text-muted">Payment: {booking.paymentStatus}</p>
+                  <p className="text-muted">Payment status: <span className="capitalize">{booking.paymentStatus}</span></p>
+                  {booking.payment?.razorpayPaymentId && (
+                    <p className="mt-1 break-all text-xs text-muted">Razorpay payment ID: {booking.payment.razorpayPaymentId}</p>
+                  )}
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-muted">Total payable</p>

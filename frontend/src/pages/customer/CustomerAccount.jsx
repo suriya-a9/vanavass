@@ -248,7 +248,8 @@ export default function CustomerAccount() {
                         {money(item.totalAmount)}
                       </p>
                       <p className="mt-1 text-[10px] uppercase text-muted">
-                        {item.paymentStatus || "pending"} payment
+                        {(item.paymentMethod === "cod" ? "Cash on arrival" : item.paymentMethod === "online" ? "Razorpay online" : item.paymentMethod?.replaceAll("_", " ") || "Payment")} · {(item.paymentStatus || "pending").replaceAll("_", " ")}
+                        {item.payment?.razorpayPaymentId ? ` · ID ${item.payment.razorpayPaymentId}` : ""}
                       </p>
                     </div>
                   </article>
