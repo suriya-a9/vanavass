@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Search, RefreshCw, Eye } from "lucide-react";
+import { Search, RefreshCw, Eye, Plus, Pencil } from "lucide-react";
 import { input, btn } from "../../admin/components/shared";
 import Pagination from "../../admin/components/Pagination";
 import { api, panel, muted, SectionTitle } from "../../admin/components/inventoryShared";
@@ -19,6 +19,13 @@ export default function AdminBookings() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ pages: 1, total: 0 });
   const [selected, setSelected] = useState(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [rooms, setRooms] = useState([]);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ room: "", checkIn: "", checkOut: "", adults: 1, children: 0, units: 1, name: "", email: "", phone: "", specialRequests: "" });
+  const [editOpen, setEditOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -48,6 +55,60 @@ export default function AdminBookings() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function openCreate() {
+    try {
+      const data = await api("/room/admin/list");
+      setRooms(Array.isArray(data) ? data : data?.items || []);
+      setCreateOpen(true);
+    } catch (error) {
+      toast.error(error.message || "Unable to load rooms");
+    }
+  }
+
+  async function createBooking(e) {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      await api("/booking/admin/manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      toast.success("Booking created successfully");
+      setCreateOpen(false);
+      setForm({ room: "", checkIn: "", checkOut: "", adults: 1, children: 0, units: 1, name: "", email: "", phone: "", specialRequests: "" });
+      load();
+    } catch (error) {
+      toast.error(error.message || "Unable to create booking");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function openEdit(item) {
+    try {
+      const data = await api("/room/admin/list");
+      setRooms(Array.isArray(data) ? data : data?.items || []);
+      setEditForm({
+        room: item.room?._id || item.room || "", checkIn: item.checkIn?.slice(0,10) || "",
+        checkOut: item.checkOut?.slice(0,10) || "", adults: item.adults || 1, children: item.children || 0,
+        units: item.units || 1, name: item.guest?.name || "", email: item.guest?.email || "",
+        phone: item.guest?.phone || "", specialRequests: item.guest?.specialRequests || "",
+      });
+      setSelected(item);
+      setEditOpen(true);
+    } catch (error) { toast.error(error.message || "Unable to load rooms"); }
+  }
+
+  async function saveEdit(e) {
+    e.preventDefault(); if (!selected) return; setEditing(true);
+    try {
+      await api(`/booking/admin/${selected._id}/edit`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(editForm) });
+      toast.success("Booking details updated"); setEditOpen(false); setSelected(null); load();
+    } catch (error) { toast.error(error.message || "Unable to update booking"); }
+    finally { setEditing(false); }
+  }
 
   async function updateStatus(item, nextStatus) {
     try {
@@ -101,6 +162,16 @@ export default function AdminBookings() {
         title="Bookings"
         description="Review guest reservations, stay details and booking status."
       />
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={openCreate}
+          className={btn + " inline-flex items-center gap-2 bg-[#0b5a4d] px-4 py-2.5 text-white hover:bg-[#08483e]"}
+        >
+          <Plus size={16} />
+          Create booking
+        </button>
+      </div>
       <div className={`${panel} p-3 sm:p-4`}>
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
@@ -210,6 +281,50 @@ export default function AdminBookings() {
           onChange={setPage}
         />
       </div>
+      {createOpen && (
+        <div className="fixed inset-0 z-[110] grid place-items-center bg-black/50 p-4" onClick={() => setCreateOpen(false)}>
+          <form onSubmit={createBooking} onClick={(e) => e.stopPropagation()} className={`${panel} max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto p-6`}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Create room booking</h2>
+              <button type="button" onClick={() => setCreateOpen(false)}>✕</button>
+            </div>
+            <p className={`${muted} text-sm`}>Created manually by admin. Payment is recorded as pending / pay at property.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm">Room<select required className={input + " mt-1"} value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })}><option value="">Select room</option>{rooms.map((r) => <option key={r._id} value={r._id}>{r.title}</option>)}</select></label>
+              <label className="text-sm">Check-in<input required type="date" className={input + " mt-1"} value={form.checkIn} onChange={(e) => setForm({ ...form, checkIn: e.target.value })}/></label>
+              <label className="text-sm">Check-out<input required type="date" min={form.checkIn} className={input + " mt-1"} value={form.checkOut} onChange={(e) => setForm({ ...form, checkOut: e.target.value })}/></label>
+              <label className="text-sm">Adults<input required type="number" min="1" className={input + " mt-1"} value={form.adults} onChange={(e) => setForm({ ...form, adults: e.target.value })}/></label>
+              <label className="text-sm">Children<input type="number" min="0" className={input + " mt-1"} value={form.children} onChange={(e) => setForm({ ...form, children: e.target.value })}/></label>
+              <label className="text-sm">Room units<input type="number" min="1" className={input + " mt-1"} value={form.units} onChange={(e) => setForm({ ...form, units: e.target.value })}/></label>
+              <label className="text-sm">Customer name *<input required className={input + " mt-1"} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}/></label>
+              <label className="text-sm">Mobile number *<input required type="tel" className={input + " mt-1"} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}/></label>
+              <label className="text-sm sm:col-span-2">Email (optional)<input type="email" className={input + " mt-1"} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}/></label>
+              <label className="text-sm sm:col-span-2">Special requests<textarea className={input + " mt-1"} value={form.specialRequests} onChange={(e) => setForm({ ...form, specialRequests: e.target.value })}/></label>
+            </div>
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setCreateOpen(false)} className={btn + " border border-stone-200 dark:border-stone-700"}>Cancel</button><button disabled={creating} className={btn + " bg-[#0b5a4d] text-white"}>{creating ? "Creating…" : "Create booking"}</button></div>
+          </form>
+        </div>
+      )}
+      {editOpen && (
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/50 p-4" onClick={() => setEditOpen(false)}>
+          <form onSubmit={saveEdit} onClick={(e) => e.stopPropagation()} className={`${panel} max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto p-6`}>
+            <h2 className="text-xl font-semibold">Edit room booking</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm">Room<select required className={input+" mt-1"} value={editForm.room||""} onChange={e=>setEditForm({...editForm,room:e.target.value})}><option value="">Select room</option>{rooms.map(r=><option key={r._id} value={r._id}>{r.title}</option>)}</select></label>
+              <label className="text-sm">Check-in<input required type="date" className={input+" mt-1"} value={editForm.checkIn||""} onChange={e=>setEditForm({...editForm,checkIn:e.target.value})}/></label>
+              <label className="text-sm">Check-out<input required type="date" min={editForm.checkIn} className={input+" mt-1"} value={editForm.checkOut||""} onChange={e=>setEditForm({...editForm,checkOut:e.target.value})}/></label>
+              <label className="text-sm">Adults<input required type="number" min="1" className={input+" mt-1"} value={editForm.adults||1} onChange={e=>setEditForm({...editForm,adults:e.target.value})}/></label>
+              <label className="text-sm">Children<input type="number" min="0" className={input+" mt-1"} value={editForm.children??0} onChange={e=>setEditForm({...editForm,children:e.target.value})}/></label>
+              <label className="text-sm">Room units<input type="number" min="1" className={input+" mt-1"} value={editForm.units||1} onChange={e=>setEditForm({...editForm,units:e.target.value})}/></label>
+              <label className="text-sm">Customer name *<input required className={input+" mt-1"} value={editForm.name||""} onChange={e=>setEditForm({...editForm,name:e.target.value})}/></label>
+              <label className="text-sm">Mobile number *<input required type="tel" className={input+" mt-1"} value={editForm.phone||""} onChange={e=>setEditForm({...editForm,phone:e.target.value})}/></label>
+              <label className="text-sm sm:col-span-2">Email (optional)<input type="email" className={input+" mt-1"} value={editForm.email||""} onChange={e=>setEditForm({...editForm,email:e.target.value})}/></label>
+              <label className="text-sm sm:col-span-2">Special requests<textarea className={input+" mt-1"} value={editForm.specialRequests||""} onChange={e=>setEditForm({...editForm,specialRequests:e.target.value})}/></label>
+            </div>
+            <div className="flex justify-end gap-2"><button type="button" onClick={()=>setEditOpen(false)} className={btn+" border border-stone-200 dark:border-stone-700"}>Cancel</button><button disabled={editing} className={btn+" bg-[#0b5a4d] text-white"}>{editing?"Saving…":"Save changes"}</button></div>
+          </form>
+        </div>
+      )}
       {selected && (
         <div
           className="fixed inset-0 z-[100] grid place-items-center bg-black/50 p-4"
@@ -292,6 +407,7 @@ export default function AdminBookings() {
               ))}
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
+              <button onClick={() => openEdit(selected)} className={btn + " inline-flex items-center gap-2 border border-stone-200 dark:border-stone-700"}><Pencil size={15}/>Edit booking</button>
               {selected.status === "pending" && (
                 <button
                   onClick={() => updateStatus(selected, "confirmed")}
