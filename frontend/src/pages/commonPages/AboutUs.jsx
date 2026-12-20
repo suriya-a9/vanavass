@@ -1,10 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Header from "../../layout/Header";
 import Footer from "../../layout/Footer";
 import Gratitude from "../../components/home/Gratitude";
-import { RESORT } from "../../components/home/homeData";
 import { useResortInventory, roomImage, roomMeta, roomText } from "../../services/resortApi";
+import toast from "react-hot-toast";
 import { Reveal, useParallax } from "../../utils/animations";
 import kerala from "../../assets/images/about-kerala.webp";
 import nature from "../../assets/images/about-nature.webp";
@@ -19,6 +19,7 @@ const bookClass = "sweep inline-block rounded-xl bg-forest px-8 py-3 text-center
 export default function AboutUs() {
     const { rooms, loading: roomsLoading } = useResortInventory();
     const bg = useParallax(0.025);
+    const [submitting, setSubmitting] = useState(false);
     useEffect(() => {
         const old = document.title;
         document.title = "About Us | Vanavass Resort";
@@ -26,11 +27,35 @@ export default function AboutUs() {
             document.title = old;
         };
     }, []);
-    function submit(e) {
+    async function submit(e) {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const body = `Name: ${data.get("first")} ${data.get("last")}\nContact: ${data.get("phone")}\nEmail: ${data.get("email")}\n\n${data.get("message")}`;
-        window.location.href = `mailto:${RESORT.email}?subject=${encodeURIComponent("Vanavass enquiry")}&body=${encodeURIComponent(body)}`;
+        if (submitting) return;
+        const form = e.currentTarget;
+        const data = new FormData(form);
+        const payload = {
+            firstName: String(data.get("first") || "").trim(),
+            lastName: String(data.get("last") || "").trim(),
+            phone: String(data.get("phone") || "").trim(),
+            email: String(data.get("email") || "").trim(),
+            message: String(data.get("message") || "").trim(),
+        };
+        setSubmitting(true);
+        try {
+            const origin = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+            const response = await fetch(`${origin}/api/contact`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.success === false) throw new Error(result.message || "Unable to send your enquiry");
+            toast.success("Thank you! Your message has been sent.");
+            form.reset();
+        } catch (error) {
+            toast.error(error.message || "Unable to send your enquiry. Please try again.");
+        } finally {
+            setSubmitting(false);
+        }
     }
     return (
         <>
@@ -130,7 +155,12 @@ export default function AboutUs() {
                     </Reveal>
                     <div className="about-room-grid grid md:grid-cols-3">
                         {rooms.map((room, i) => (
-                            <article key={room._id}>
+                            <Link
+                                key={room._id}
+                                to={`/rooms/${room.slug || room._id}`}
+                                aria-label={`View ${room.title} details`}
+                                className="about-room-card group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
+                            >
                                 <Reveal
                                     variant="wipe"
                                     delay={i * 120}
@@ -141,20 +171,21 @@ export default function AboutUs() {
                                             src={roomImage(room)}
                                             alt={room.title}
                                             loading="lazy"
-                                            className="wipe-img h-full w-full object-cover"
+                                            className="wipe-img h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                         />
                                     )}
                                 </Reveal>
                                 <Reveal delay={i * 100} className="mt-4">
-                                    <h3 className="font-serif text-2xl">{room.title}</h3>
+                                    <h3 className="font-serif text-2xl transition-colors group-hover:text-[#a97835]">{room.title}</h3>
                                     <p className="mt-2 text-sm text-muted">{roomMeta(room)}</p>
                                     {roomText(room) && (
                                         <p className="mt-4 border-t border-forest/15 pt-4 text-sm leading-relaxed">
                                             {roomText(room)}
                                         </p>
                                     )}
+                                    <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[.14em] text-forest">View room details <span aria-hidden="true">→</span></span>
                                 </Reveal>
-                            </article>
+                            </Link>
                         ))}
                         {!roomsLoading && !rooms.length && (
                             <p className="text-sm text-muted md:col-span-3">Rooms will be listed here soon.</p>
@@ -206,10 +237,9 @@ export default function AboutUs() {
                                 rows={5}
                                 className="sm:col-span-2"
                             />
-                            <button className="about-submit sweep" type="submit">
-                                Submit
+                            <button className="about-submit sweep disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={submitting}>
+                                {submitting ? "Sending…" : "Submit"}
                             </button>
-                            <p className="sr-only">Opens your email app to send the enquiry.</p>
                         </form>
                     </Reveal>
                 </section>

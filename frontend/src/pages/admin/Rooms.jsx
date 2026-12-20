@@ -3,7 +3,21 @@ import toast from "react-hot-toast";
 import { Plus, Pencil, Trash2, Search, BedDouble, RefreshCw } from "lucide-react";
 import { input, btn, Field } from "../../admin/components/shared";
 import Modal from "../../admin/components/Modal";
+import Pagination from "../../admin/components/Pagination";
 import { api, imageUrl, panel, muted, SectionTitle } from "../../admin/components/inventoryShared";
+
+async function loadAllRooms() {
+  const all = [];
+  let page = 1;
+  while (page <= 100) {
+    const batch = await api(`/room/admin/list?page=${page}&limit=50`);
+    const rows = Array.isArray(batch) ? batch : batch?.items || [];
+    all.push(...rows);
+    if (rows.length < 50) break;
+    page += 1;
+  }
+  return all;
+}
 
 const emptyRoom = {
   category: "",
@@ -37,6 +51,8 @@ export default function AdminRooms() {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [roomModal, setRoomModal] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [roomForm, setRoomForm] = useState(emptyRoom);
@@ -47,7 +63,7 @@ export default function AdminRooms() {
     try {
       const [categoryData, roomData] = await Promise.all([
         api("/resortCategory/admin/list"),
-        api("/room/admin/list?limit=50"),
+        loadAllRooms(),
       ]);
       setCategories(Array.isArray(categoryData) ? categoryData : []);
       setRooms(Array.isArray(roomData) ? roomData : []);
@@ -68,6 +84,8 @@ export default function AdminRooms() {
       ),
     [rooms, search]
   );
+  const pages = Math.max(1, Math.ceil(filteredRooms.length / pageSize));
+  const paginatedRooms = filteredRooms.slice((page - 1) * pageSize, page * pageSize);
   const closeModal = useCallback(() => setRoomModal(false), []);
 
   function openRoom(item = null) {
@@ -206,7 +224,7 @@ export default function AdminRooms() {
               className={input + " pl-9 py-2.5"}
               placeholder="Search rooms…"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             />
           </div>
           <button
@@ -235,7 +253,7 @@ export default function AdminRooms() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                {filteredRooms.map((item) => (
+                {paginatedRooms.map((item) => (
                   <tr
                     key={item._id}
                     className="transition hover:bg-stone-50/70 dark:hover:bg-stone-900/50"
@@ -302,6 +320,9 @@ export default function AdminRooms() {
             </div>
           )}
         </div>
+      )}
+      {!loading && filteredRooms.length > 0 && (
+        <Pagination page={page} pages={pages} total={filteredRooms.length} pageSize={pageSize} onChange={setPage} />
       )}
 
       {roomModal && (
@@ -523,24 +544,86 @@ export default function AdminRooms() {
                   onChange={(e) => setRoomForm({ ...roomForm, rules: e.target.value })}
                 />
               </Field>
-              <Field label="Room photos (up to 10)">
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className={input}
-                  onChange={(e) =>
-                    setRoomForm({
-                      ...roomForm,
-                      images: Array.from(e.target.files || []).slice(0, 10),
-                    })
-                  }
-                />
-                <span className={`mt-1 block text-xs ${muted}`}>
-                  {roomForm.images.length} new image(s) selected. Existing images are kept when
-                  editing.
-                </span>
-              </Field>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <label className="text-sm font-medium">Room photos (maximum 10)</label>
+                  <span className={`text-xs ${muted}`}>
+                    {(editingRoom?.images?.length || 0) + roomForm.images.length}/10 images
+                  </span>
+                </div>
+
+                {!!editingRoom?.images?.length && (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {editingRoom.images.map((src, index) => (
+                      <div key={`${src}-${index}`} className="group relative overflow-hidden rounded-xl border border-stone-200 dark:border-stone-700">
+                        <img src={imageUrl(src)} alt={`${roomForm.title} ${index + 1}`} className="h-28 w-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setEditingRoom((current) => ({
+                            ...current,
+                            images: current.images.filter((_, imageIndex) => imageIndex !== index),
+                          }))}
+                          className="absolute right-2 top-2 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-600"
+                          aria-label={`Remove image ${index + 1}`}
+                        >
+                          Remove
+                        </button>
+                        <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-[10px] text-white">
+                          Existing image {index + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {!!roomForm.images.length && (
+                  <div className="space-y-2">
+                    {roomForm.images.map((file, index) => (
+                      <div key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{file.name}</p>
+                          <p className={`text-xs ${muted}`}>{(file.size / 1024 / 1024).toFixed(2)} MB · New photo</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setRoomForm((current) => ({
+                            ...current,
+                            images: current.images.filter((_, fileIndex) => fileIndex !== index),
+                          }))}
+                          className="shrink-0 rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <Field label="Add more photos">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className={input}
+                    disabled={(editingRoom?.images?.length || 0) + roomForm.images.length >= 10}
+                    onChange={(e) => {
+                      const picked = Array.from(e.target.files || []);
+                      const availableSlots = 10 - (editingRoom?.images?.length || 0) - roomForm.images.length;
+                      if (picked.length > availableSlots) {
+                        toast.error(`You can add only ${availableSlots} more image(s). Maximum is 10.`);
+                      }
+                      setRoomForm((current) => ({
+                        ...current,
+                        images: [...current.images, ...picked.slice(0, Math.max(0, availableSlots))],
+                      }));
+                      e.target.value = "";
+                    }}
+                  />
+                  <span className={`mt-1 block text-xs ${muted}`}>
+                    Remove any existing photo individually, then add more photos without replacing the others.
+                  </span>
+                </Field>
+              </div>
             </section>
             <label className="flex items-center gap-3 text-sm">
               <input

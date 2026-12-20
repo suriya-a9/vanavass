@@ -88,9 +88,16 @@ export default function Booking() {
 
   const rooms = state.data?.rooms || [];
   useEffect(() => {
-    const match = rooms.find((r) => r.title === search.room);
+    if (!state.data) return;
+    const match = rooms.find((r) =>
+      r._id === search.room || r.slug === search.room || r.title === search.room
+    );
     setFilter(match ? match._id : "all");
-  }, [state.data]);
+    if (match && params.get("auto") === "1" && match.availability?.available) {
+      setSelected({ roomId: match._id, rate: match.rates?.[0]?.code || "" });
+      setStep(1);
+    }
+  }, [state.data, search.room]);
   const visible = filter === "all" ? rooms : rooms.filter((r) => r._id === filter);
   const chosenRoom = rooms.find((r) => r._id === selected?.roomId);
   const chosenRate = chosenRoom?.rates?.find((r) => r.code === selected?.rate);
@@ -124,10 +131,26 @@ export default function Booking() {
     setStep(2);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const startOnlinePayment = async (bookingRecord) => {
+  const bookingPayload = () => ({
+    room: chosenRoom._id,
+    arrive: search.arrive,
+    depart: search.depart,
+    adults: search.adults,
+    children: search.children,
+    units: 1,
+    guest: primary,
+    guests,
+    paymentMethod,
+  });
+
+  const startOnlinePayment = async (payload) => {
     const loaded = await loadRazorpay();
     if (!loaded) throw new Error("Unable to load Razorpay checkout. Check your internet connection.");
-    const orderResponse = await fetch(`${API}/booking/${bookingRecord._id}/payment/order`, { method: "POST" });
+    const orderResponse = await fetch(`${API}/booking/payment/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
     const orderJson = await orderResponse.json().catch(() => ({}));
     if (!orderResponse.ok || orderJson.success === false) throw new Error(orderJson.message || "Unable to start online payment.");
     const order = orderJson.data;
@@ -138,42 +161,35 @@ export default function Booking() {
         amount: order.amount,
         currency: order.currency,
         name: "Vanavass Resort",
-        description: `Booking ${bookingRecord.bookingReference}`,
+        description: `Stay at ${chosenRoom.title}`,
         order_id: order.orderId,
         prefill: {
-          name: bookingRecord.guest?.name || "",
-          email: bookingRecord.guest?.email || "",
-          contact: bookingRecord.guest?.phone || "",
+          email: primary.email || "",
+          contact: primary.phone || "",
         },
-        notes: { bookingReference: bookingRecord.bookingReference },
         theme: { color: "#064e46" },
         handler: async (paymentResponse) => {
           try {
-            const verifyResponse = await fetch(`${API}/booking/${bookingRecord._id}/payment/verify`, {
+            const bookingResponse = await fetch(`${API}/booking`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(paymentResponse),
+              body: JSON.stringify({ ...payload, razorpayPayment: paymentResponse }),
             });
-            const verifyJson = await verifyResponse.json().catch(() => ({}));
-            if (!verifyResponse.ok || verifyJson.success === false) throw new Error(verifyJson.message || "Payment verification failed.");
-            resolve(verifyJson.data);
+            const bookingJson = await bookingResponse.json().catch(() => ({}));
+            if (!bookingResponse.ok || bookingJson.success === false) {
+              throw new Error(bookingJson.message || "Payment was received but the booking could not be saved. Please contact the resort with your Razorpay payment ID.");
+            }
+            resolve(bookingJson.data);
           } catch (error) {
             reject(error);
           }
         },
         modal: {
-          ondismiss: () => resolve({ ...bookingRecord, paymentStatus: "pending" }),
+          ondismiss: () => reject(new Error("Payment cancelled. No booking has been created.")),
         },
       });
-      checkout.on("payment.failed", async (event) => {
-        try {
-          await fetch(`${API}/booking/${bookingRecord._id}/payment/failed`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ reason: event.error?.description || "Payment failed" }),
-          });
-        } catch (_) {}
-        reject(new Error(event.error?.description || "Payment failed. You can retry from your booking details."));
+      checkout.on("payment.failed", (event) => {
+        reject(new Error(event.error?.description || "Payment failed. No booking has been created."));
       });
       checkout.open();
     });
@@ -183,27 +199,20 @@ export default function Booking() {
     if (!chosenRoom) return;
     setSaving(true);
     try {
-      const response = await fetch(`${API}/booking`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          room: chosenRoom._id,
-          arrive: search.arrive,
-          depart: search.depart,
-          adults: search.adults,
-          children: search.children,
-          units: 1,
-          guest: primary,
-          guests,
-          paymentMethod,
-        }),
-      });
-      const json = await response.json().catch(() => ({}));
-      if (!response.ok || json.success === false) throw new Error(json.message || "Unable to create booking.");
-      let created = json.data;
+      const payload = bookingPayload();
+      let created;
       if (paymentMethod === "online") {
-        toast("Complete your payment in the Razorpay window.");
-        created = await startOnlinePayment(created);
+        toast("Complete your payment in the Razorpay window. A booking is created only after successful payment verification.");
+        created = await startOnlinePayment(payload);
+      } else {
+        const response = await fetch(`${API}/booking`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok || json.success === false) throw new Error(json.message || "Unable to create booking.");
+        created = json.data;
       }
       setBooking(created);
       setStep(3);
@@ -485,7 +494,7 @@ export default function Booking() {
                   ))}
                 </div>
                 <p className="mt-4 text-[11px] text-muted">
-                  Online payments are processed securely by Razorpay. COD payments remain pending until the resort records collection.
+                  Your booking is saved only after Razorpay confirms payment. If you cancel or payment fails, no booking is created. COD bookings are created immediately and payment remains pending until collected.
                 </p>
                 <div className="mt-5 flex gap-3">
                   <button

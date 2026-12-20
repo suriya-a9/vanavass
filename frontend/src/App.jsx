@@ -6,6 +6,8 @@ import AdminDashboard from "./pages/admin/Dashboard";
 import AdminCategories from "./pages/admin/Categories";
 import AdminRooms from "./pages/admin/Rooms";
 import AdminBookings from "./pages/admin/Bookings";
+import AdminContacts from "./pages/admin/Contacts";
+import AdminGroupAdventure from "./pages/admin/GroupAdventure";
 import AdminLayout from "./admin/layouts/AdminLayout";
 import AdminGuard from "./admin/layouts/AdminGuard";
 import PrivateRoute from "./utils/privateRoute";
@@ -13,7 +15,9 @@ import { Toaster } from "react-hot-toast";
 import AboutUs from "./pages/commonPages/AboutUs";
 import Home from "./pages/commonPages/Home";
 import Booking from "./pages/commonPages/Booking";
+import GroupAdventure from "./pages/commonPages/GroupAdventure";
 import Gallery from "./pages/commonPages/Gallery";
+import RoomDetails from "./pages/commonPages/RoomDetails";
 import MainLayout from "./layout/MainLayout";
 import ClientDashboard from "./pages/client/Dashboard";
 import CustomerAccount from "./pages/customer/CustomerAccount";
@@ -33,6 +37,8 @@ function App() {
         <Route path="/about" element={<AboutUs />} />
         <Route path="/" element={<Home />} />
         <Route path="/booking" element={<Booking />} />
+        <Route path="/group-adventure" element={<GroupAdventure />} />
+        <Route path="/rooms/:slug" element={<RoomDetails />} />
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/account" element={<CustomerAccount />} />
         <Route path="/admin" element={<AdminLogin />} />
@@ -41,6 +47,8 @@ function App() {
           <Route path="/admin/categories" element={<AdminCategories />} />
           <Route path="/admin/rooms" element={<AdminRooms />} />
           <Route path="/admin/bookings" element={<AdminBookings />} />
+          <Route path="/admin/group-adventure" element={<AdminGroupAdventure />} />
+          <Route path="/admin/contacts" element={<AdminContacts />} />
           <Route path="/admin/inventory" element={<Navigate to="/admin/categories" replace />} />
         </Route>
 

@@ -1,14 +1,7 @@
-import { useState } from "react";
+import { Link } from "react-router-dom";
 import { roomImage, formatINR } from "../../services/resortApi";
 
 const label = "text-[11px] font-semibold uppercase tracking-[0.16em]";
-
-const Detail = ({ title, children }) => (
-    <div>
-        <p className={`${label} text-forest/60`}>{title}</p>
-        <div className="mt-1.5 text-[13px] leading-relaxed text-ink">{children}</div>
-    </div>
-);
 
 export const RoomOptionSkeleton = () => (
     <div className="animate-pulse overflow-hidden rounded-xl border border-forest/10 bg-paper">
@@ -25,7 +18,6 @@ export const RoomOptionSkeleton = () => (
 );
 
 const RoomOption = ({ room, search, selectedRate, onSelect }) => {
-    const [open, setOpen] = useState(false);
     const { availability, pricing, rates } = room;
     const available = availability?.available;
     const image = roomImage(room);
@@ -67,14 +59,12 @@ const RoomOption = ({ room, search, selectedRate, onSelect }) => {
                         )}
 
                         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-                            <button
-                                type="button"
-                                onClick={() => setOpen((o) => !o)}
-                                aria-expanded={open}
+                            <Link
+                                to={`/rooms/${room.slug || room._id}`}
                                 className="cursor-pointer text-[12px] text-ink underline-offset-4 hover:underline"
                             >
-                                {open ? "Hide room details" : "View room details"} {open ? "\u2191" : "\u2197"}
-                            </button>
+                                View full room details ↗
+                            </Link>
                             <button
                                 type="button"
                                 disabled={!available}
@@ -88,32 +78,6 @@ const RoomOption = ({ room, search, selectedRate, onSelect }) => {
                     </div>
                 </div>
 
-                {open && (
-                    <div className="grid gap-5 border-t border-forest/10 bg-cream/60 p-5 sm:grid-cols-2">
-                        {room.description && <Detail title="About this room">{room.description}</Detail>}
-                        <Detail title="Room">
-                            {[room.floor, room.view, room.bedrooms ? `${room.bedrooms} bedroom${room.bedrooms > 1 ? "s" : ""}` : null]
-                                .filter(Boolean)
-                                .join(" \u00b7 ") || "\u2014"}
-                            {!!room.beds?.length && <p>{room.beds.map((b) => `${b.count} \u00d7 ${b.type}`).join(", ")}</p>}
-                            {room.bathroom?.details && <p>{room.bathroom.details}</p>}
-                            {room.extraBed?.available && <p>{room.extraBed.details || "Extra bed available"}</p>}
-                        </Detail>
-                        {!!room.amenities?.length && <Detail title="Amenities">{room.amenities.join(" \u00b7 ")}</Detail>}
-                        <Detail title="Check-in / check-out">
-                            {room.checkInTime} / {room.checkOutTime}
-                        </Detail>
-                        {!!room.rules?.length && (
-                            <Detail title="House rules">
-                                <ul className="list-disc pl-4">
-                                    {room.rules.map((r) => (
-                                        <li key={r}>{r}</li>
-                                    ))}
-                                </ul>
-                            </Detail>
-                        )}
-                    </div>
-                )}
             </article>
 
             <div className="mt-px rounded-b-xl bg-white p-4">

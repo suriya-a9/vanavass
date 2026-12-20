@@ -168,7 +168,7 @@
 .about-rooms {
     padding-inline: 5.56%;
     padding-top: 3.5vw;
-    padding-bottom: 55vw;
+    padding-bottom: clamp(64px, 7vw, 110px);
 }
 
 .about-rooms>div:first-child a {
@@ -258,9 +258,6 @@
         min-height: 421px;
     }
 
-    .about-rooms {
-        padding-bottom: 792px;
-    }
 }
 
 @media (max-width: 767px) {
@@ -324,7 +321,7 @@
     }
 
     .about-rooms {
-        padding-bottom: 70px;
+        padding-bottom: 56px;
     }
 
     .about-room-grid {
@@ -355,3 +352,6 @@
         font-size: 16px;
     }
 }
+.about-room-card { min-width: 0; }
+.about-room-card:focus-visible { border-radius: 14px; }
+.about-room-card .about-room-image img { will-change: transform; }

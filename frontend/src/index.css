@@ -351,3 +351,7 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.intro.relative.z-0.mx-auto.flex.max-w-\[1294px\].flex-wrap.items-center.justify-center.gap-x-24.gap-y-2.px-6.py-8.text-\[clamp\(1\.1rem\,1\.6vw\,1\.4rem\)\].font-medium.text-ink {
+    z-index: -1 !important;
+}

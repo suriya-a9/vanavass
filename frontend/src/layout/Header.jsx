@@ -15,7 +15,8 @@ const Header = () => {
     const onAbout = location.pathname === "/about";
     const onBooking = location.pathname === "/booking";
     const onGallery = location.pathname === "/gallery";
-    const offHome = onAbout || onBooking || onGallery || location.pathname === "/account";
+    const onGroupAdventure = location.pathname === "/group-adventure";
+    const offHome = onAbout || onBooking || onGallery || onGroupAdventure || location.pathname === "/account";
     const leavesPage = (id) => offHome && id !== "contact" && !(onBooking && id === "book");
     const active = onAbout ? "about" : onBooking ? "rooms" : onGallery ? "gallery" : section;
     const hrefFor = (id) =>
@@ -84,6 +85,13 @@ const Header = () => {
                 <div className="flex items-center gap-3">
                     <button
                         type="button"
+                        onClick={() => navigate("/group-adventure")}
+                        className="hidden rounded-xl border border-peach/35 px-4 py-2.5 text-[14px] font-medium text-peach transition hover:bg-white/10 xl:inline-flex"
+                    >
+                        Group Adventure
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => navigate("/account")}
                         className="hidden rounded-xl border border-peach/35 px-4 py-2.5 text-[14px] font-medium text-peach transition hover:bg-white/10 lg:inline-flex"
                     >
@@ -142,6 +150,11 @@ const Header = () => {
                                 </a>
                             </li>
                         ))}
+                        <li className={`transition duration-500 ${open ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}>
+                            <button type="button" tabIndex={open ? 0 : -1} onClick={() => { setOpen(false); navigate("/group-adventure"); }} className="block w-full border-b border-peach/15 py-3 text-left">
+                                Special Group Adventure
+                            </button>
+                        </li>
                         <li
                             className={`transition duration-500 ${open ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}
                         >

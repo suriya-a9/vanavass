@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { Plus, Pencil, Trash2, Search, ImagePlus, RefreshCw } from "lucide-react";
 import { input, btn, Field } from "../../admin/components/shared";
 import Modal from "../../admin/components/Modal";
+import Pagination from "../../admin/components/Pagination";
 import { api, imageUrl, panel, muted, SectionTitle } from "../../admin/components/inventoryShared";
 
 const emptyCategory = { name: "", description: "", sortOrder: 0, isActive: true, image: null };
@@ -11,6 +12,8 @@ export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 9;
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyCategory);
@@ -35,6 +38,9 @@ export default function AdminCategories() {
     () => categories.filter((item) => item.name?.toLowerCase().includes(search.toLowerCase())),
     [categories, search]
   );
+
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   const closeModal = useCallback(() => setModal(false), []);
 
@@ -109,7 +115,7 @@ export default function AdminCategories() {
               className={input + " pl-9 py-2.5"}
               placeholder="Search categories…"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             />
           </div>
           <button
@@ -126,7 +132,7 @@ export default function AdminCategories() {
         <div className={`${panel} p-12 text-center ${muted}`}>Loading categories…</div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((item) => (
+          {paginated.map((item) => (
             <article key={item._id} className={`${panel} overflow-hidden`}>
               <div className="relative h-40 bg-stone-100 dark:bg-stone-900">
                 {item.image ? (
@@ -184,6 +190,9 @@ export default function AdminCategories() {
             </div>
           )}
         </div>
+      )}
+      {!loading && filtered.length > 0 && (
+        <Pagination page={page} pages={pages} total={filtered.length} pageSize={pageSize} onChange={setPage} />
       )}
 
       {modal && (

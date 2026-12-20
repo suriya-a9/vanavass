@@ -2,6 +2,20 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { Plus, Pencil, Trash2, Search, ImagePlus, X, BedDouble, Layers3, RefreshCw } from "lucide-react";
 import { BASE, input, btn, Field } from "../../admin/components/shared";
+import Pagination from "../../admin/components/Pagination";
+
+async function loadAllRooms() {
+  const all = [];
+  let page = 1;
+  while (page <= 100) {
+    const batch = await api(`/room/admin/list?page=${page}&limit=50`);
+    const rows = Array.isArray(batch) ? batch : batch?.items || [];
+    all.push(...rows);
+    if (rows.length < 50) break;
+    page += 1;
+  }
+  return all;
+}
 
 const panel = "rounded-3xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-[#1b1a19]";
 const muted = "text-stone-500 dark:text-stone-400";
@@ -91,6 +105,8 @@ export default function AdminInventory() {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [categoryModal, setCategoryModal] = useState(false);
   const [roomModal, setRoomModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
@@ -104,7 +120,7 @@ export default function AdminInventory() {
     try {
       const [categoryData, roomData] = await Promise.all([
         api("/resortCategory/admin/list"),
-        api("/room/admin/list?limit=50"),
+        loadAllRooms(),
       ]);
       setCategories(Array.isArray(categoryData) ? categoryData : []);
       setRooms(Array.isArray(roomData) ? roomData : []);
@@ -129,6 +145,11 @@ export default function AdminInventory() {
       ),
     [rooms, search]
   );
+
+  const filteredItems = tab === "categories" ? filteredCategories : filteredRooms;
+  const pages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const paginatedCategories = filteredCategories.slice((page - 1) * pageSize, page * pageSize);
+  const paginatedRooms = filteredRooms.slice((page - 1) * pageSize, page * pageSize);
 
   function openCategory(item = null) {
     setEditingCategory(item);
@@ -327,7 +348,7 @@ export default function AdminInventory() {
                 className={input + " pl-9 py-2.5"}
                 placeholder={`Search ${tab}…`}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
             <button
@@ -344,7 +365,7 @@ export default function AdminInventory() {
         <div className={`${panel} p-12 text-center ${muted}`}>Loading inventory…</div>
       ) : tab === "categories" ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredCategories.map((item) => (
+          {paginatedCategories.map((item) => (
             <article key={item._id} className={`${panel} overflow-hidden`}>
               <div className="relative h-40 bg-stone-100 dark:bg-stone-900">
                 {item.image ? (
@@ -417,7 +438,7 @@ export default function AdminInventory() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                {filteredRooms.map((item) => (
+                {paginatedRooms.map((item) => (
                   <tr
                     key={item._id}
                     className="transition hover:bg-stone-50/70 dark:hover:bg-stone-900/50"
@@ -484,6 +505,9 @@ export default function AdminInventory() {
             </div>
           )}
         </div>
+      )}
+      {!loading && filteredItems.length > 0 && (
+        <Pagination page={page} pages={pages} total={filteredItems.length} pageSize={pageSize} onChange={setPage} />
       )}
 
       {categoryModal && (

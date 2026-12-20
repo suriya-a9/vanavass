@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Search, RefreshCw, Eye } from "lucide-react";
 import { input, btn } from "../../admin/components/shared";
+import Pagination from "../../admin/components/Pagination";
 import { api, panel, muted, SectionTitle } from "../../admin/components/inventoryShared";
 
 const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
@@ -201,27 +202,13 @@ export default function AdminBookings() {
             {!items.length && <div className={`p-12 text-center ${muted}`}>No bookings found.</div>}
           </div>
         )}
-        <div className="flex items-center justify-between border-t border-stone-100 px-5 py-4 text-xs dark:border-stone-800">
-          <span className={muted}>
-            Page {page} {pagination.total ? `· ${pagination.total} bookings` : ""}
-          </span>
-          <div className="flex gap-2">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className={btn + " border border-stone-200"}
-            >
-              Previous
-            </button>
-            <button
-              disabled={page >= (pagination.pages || 1)}
-              onClick={() => setPage((p) => p + 1)}
-              className={btn + " border border-stone-200"}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={page}
+          pages={pagination.pages || 1}
+          total={pagination.total || 0}
+          pageSize={20}
+          onChange={setPage}
+        />
       </div>
       {selected && (
         <div

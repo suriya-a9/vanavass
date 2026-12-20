@@ -89,3 +89,14 @@ export function categoryIcon(name = "") {
 }
 
 export const formatINR = (n) => `\u20b9${Number(n || 0).toLocaleString("en-IN")}`;
+
+export async function fetchRoom(idOrSlug, signal) {
+  if (!idOrSlug) throw new Error("Room not found");
+  const encoded = encodeURIComponent(idOrSlug);
+  const res = await fetch(`${BASE}/room/${encoded}`, { signal });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || `Unable to load room (${res.status})`);
+  }
+  return json.data;
+}

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Layers3, BedDouble, CalendarCheck } from "lucide-react";
+import { LayoutDashboard, Layers3, BedDouble, CalendarCheck, ContactRound, TentTree } from "lucide-react";
 import resortLogo from "../../assets/images/logo.png";
 export const BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "") + "/api";
 
@@ -8,6 +8,8 @@ export const menu = [
   ["categories", "Categories", Layers3],
   ["rooms", "Rooms", BedDouble],
   ["bookings", "Bookings", CalendarCheck],
+  ["group-adventure", "Group Adventure", TentTree],
+  ["contacts", "Contacts", ContactRound],
 ];
 
 export async function request(path, { method = "GET", body, token, form = false } = {}) {

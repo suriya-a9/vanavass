@@ -1,4 +1,5 @@
 import { Reveal } from "../../utils/animations";
+import { Link } from "react-router-dom";
 import { roomImage, roomMeta, roomText, formatPrice } from "../../services/resortApi";
 
 export const RoomSkeleton = () => (
@@ -14,6 +15,7 @@ const RoomCard = ({ room, index = 0 }) => {
     const price = formatPrice(room);
     return (
         <article className="group">
+            <Link to={`/rooms/${room.slug || room._id}`} className="block" aria-label={`View ${room.title} details`}>
             <Reveal
                 variant="wipe"
                 delay={index * 150}
@@ -48,6 +50,7 @@ const RoomCard = ({ room, index = 0 }) => {
                 )}
                 {price && <p className="mt-4 text-[15px] font-semibold text-forest">{price}</p>}
             </Reveal>
+            </Link>
         </article>
     );
 };
