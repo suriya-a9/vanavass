@@ -1,15 +1,15 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 const config = require("./default");
-const logger = require('../logger');
+const logger = require("../logger");
 
 const connectDB = async () => {
-    await mongoose.connect(config.db_url)
-        .then(() => {
-            logger.info('DB Connected')
-        })
-        .catch((err) => {
-            logger.error(err)
-        })
-}
+    if (!config.db_url) {
+        throw new Error("MONGODB_URI is not configured");
+    }
+
+    await mongoose.connect(config.db_url);
+
+    logger.info("MongoDB connected successfully");
+};
 
 module.exports = connectDB;
